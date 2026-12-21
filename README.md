@@ -5,12 +5,13 @@ Turn an old **Kindle 3 Keyboard** (3rd Generation) into a crisp, TRMNL-styled e-
 ## Features
 
 - **NAS Web Studio & Live Settings UI (`http://<your-nas-ip>:8080`)**: Preview every screen inside a simulated Kindle 3 bezel, search your city for weather, connect & pick your iCloud calendars, add `.ics` feeds, reorder screens, and switch between **Manual Button Switching** and **Auto-Cycle** right from your browser—no manual JSON editing needed.
+- **All-in-One Wall Hub (`home`) & Dedicated Screens**: Includes a flagship **All-in-One** screen designed to act as your single permanent wall dashboard (live weather + 12h temp/rain sparkline + 4-day outlook + Today's schedule + Mini Month Calendar(s) + Coming Up over the next N days), alongside dedicated **Daily Overview**, **iCloud Calendar**, and **Local Weather** views—plus a 1-click **1-Page Mode** toggle in Display settings.
 - **Portrait & Landscape Modes**: Bespoke **Portrait (`600×800`)** wall-mount layouts and **Landscape (`800×600`)** desk-stand layouts for every screen—switchable in one click from the NAS Web Studio, with automatic D-pad orientation mapping on the Kindle.
 - **Authentic TRMNL E-Ink Aesthetic**: High-contrast screens rendered by headless Chromium and converted to strict **600×800 8-bit grayscale (Color-Type-0, non-interlaced)** PNGs ready for Kindle 3's built-in `eips -g`.
 - **Flexible Switching (Manual or Auto-Cycle)**:
-  - **Manual mode (default)**: Stays on whichever screen you choose and flips instantly (<0.5s from local cache) when you press the Kindle's physical page-turn buttons, D-pad, or hotkeys (`C`, `W`, `O`).
+  - **Manual mode (default)**: Stays on whichever screen you choose and flips instantly (<0.5s from local cache) when you press the Kindle's physical page-turn buttons, D-pad, or hotkeys (`H`, `O`, `C`, `W`).
   - **Auto-Cycle mode (optional)**: Toggleable in the NAS Web UI (rotate every 2, 5, 10, 15, or 30 minutes)—and physical buttons still work anytime (press `A` on the Kindle to pause/resume cycling).
-- **Private iCloud Calendar (CalDAV + `.ics`)**: Connects directly to `caldav.icloud.com` using an Apple App-Specific Password (keeping your calendars private), with full RFC 5545 `RRULE` recurrence, `EXDATE`, `RECURRENCE-ID`, multi-day all-day events, and timezone support. Also supports public `webcal://` / `.ics` feeds.
+- **Private iCloud Calendar (CalDAV + `.ics`) + England Bank Holidays**: Connects directly to `caldav.icloud.com` using an Apple App-Specific Password (keeping your calendars private), with full RFC 5545 `RRULE` recurrence, `EXDATE`, `RECURRENCE-ID`, multi-day all-day events, timezone support, public `webcal://`/`.ics` feeds, and an optional **England & Wales Bank Holidays (2026–2027+)** toggle synced from GOV.UK.
 - **Zero-Key Local Weather**: Powered by [Open-Meteo](https://open-meteo.com/) (free, no API key) with built-in city search, current conditions, 18-hour temperature + rain chart, and 5-day forecast.
 - **Zero Native npm Dependencies**: Pure Node.js + Debian Chromium in Docker—builds cleanly on UGREEN UGOS Pro, Synology (x86_64), QNAP, Unraid, TrueNAS, macOS, and Raspberry Pi (ARM64).
 - **Extensible Plugin System**: Drop a new file into `src/screens/` and register it in `src/screens/index.js`—the Kindle discovers new screens automatically with zero Kindle-side updates.
@@ -90,9 +91,10 @@ Once **TRMNL Dashboard** is running (orientation-aware D-pad matches your chosen
 |---|---|
 | **Page Next** (left or right side) / **Space** / **D-pad Right** | Next screen (instant from local cache) |
 | **Page Prev** (left or right side) / **D-pad Left** | Previous screen (instant from local cache) |
+| **`H`** | Jump directly to **All-in-One** wall hub |
+| **`O`** | Jump directly to **Daily Overview** |
 | **`C`** | Jump directly to **iCloud Calendar** |
 | **`W`** | Jump directly to **Local Weather** |
-| **`O`** or **`H`** | Jump directly to **Daily Overview** |
 | **`A`** | Pause / resume **Auto-Cycle** mode |
 | **`R`** / **Enter** / **D-pad Center** | Force immediate live sync from NAS |
 | **`Home`** / **`Back`** / **`Q`** | Cleanly exit back to normal Kindle UI |

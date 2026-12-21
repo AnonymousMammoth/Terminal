@@ -359,7 +359,7 @@ export function createServer() {
           const calendars = await testIcloudConnection(appleId, appPassword);
           sendJson(res, 200, { ok: true, calendars });
         } catch (err) {
-          console.error(`[http] POST /api/config -> ${err.statusCode || 400}: ${err.message}`);
+          console.error(`[http] POST /api/test-icloud -> ${err.statusCode || 400}: ${err.message}`);
           sendJson(res, err.statusCode || 400, { ok: false, error: err.message });
         }
         return;

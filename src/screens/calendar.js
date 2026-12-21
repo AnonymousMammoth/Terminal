@@ -43,7 +43,11 @@ function formatShortDayHeader(dayKey, tomorrowKey) {
 }
 
 function renderMiniMonth(year, month, todayDay, eventDaySet) {
-  const monthLabel = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(
+  const monthLabel = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC',
+    month: 'long',
+    year: 'numeric',
+  }).format(
     new Date(Date.UTC(year, month - 1, 15))
   );
   const firstDow = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
@@ -185,7 +189,7 @@ const CALENDAR_CSS = `
   .event-row.is-past { opacity: 0.48; }
   .event-row.is-now {
     background: #F2F2F2;
-    margin: 0 -8px;
+    margin: 2px 0;
     padding: 8.5px 8px;
     border-radius: 6px;
     border-bottom-color: transparent;
@@ -429,7 +433,8 @@ const CALENDAR_CSS = `
     font-size: 15.5px;
   }
   .cal-port-top .event-row {
-    padding: 7.5px 0;
+    padding-top: 7.5px;
+    padding-bottom: 7.5px;
   }
   .cal-port-bottom {
     flex: 0 0 252px;
@@ -477,6 +482,7 @@ export default {
     const lp = getLocalParts(now, tz);
     const todayKey = formatYmd(lp.y, lp.mo, lp.d);
     const tomorrowKey = addDaysYmd(lp.y, lp.mo, lp.d, 1);
+    const maxDayKey = addDaysYmd(lp.y, lp.mo, lp.d, Number(cfg.calendar.daysAhead || 10));
 
     const weekdayName = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'long' }).format(now);
     const monthLong = new Intl.DateTimeFormat('en-GB', { timeZone: tz, month: 'long' }).format(now);
@@ -494,11 +500,11 @@ export default {
       if (ev.allDay) {
         if (dayKeys.includes(todayKey)) {
           todayAllDay.push(ev);
-        }
-        for (const dk of dayKeys) {
-          if (dk > todayKey) {
-            if (!upcomingByDay.has(dk)) upcomingByDay.set(dk, []);
-            upcomingByDay.get(dk).push(ev);
+        } else {
+          const firstFuture = dayKeys.find((dk) => dk > todayKey && dk <= maxDayKey);
+          if (firstFuture) {
+            if (!upcomingByDay.has(firstFuture)) upcomingByDay.set(firstFuture, []);
+            upcomingByDay.get(firstFuture).push(ev);
           }
         }
       } else {
@@ -506,7 +512,7 @@ export default {
         const ongoingFromYesterday = startKey < todayKey && ev.end.getTime() > nowMs;
         if (startKey === todayKey || ongoingFromYesterday) {
           todayTimed.push(ev);
-        } else if (startKey > todayKey) {
+        } else if (startKey > todayKey && startKey <= maxDayKey) {
           if (!upcomingByDay.has(startKey)) upcomingByDay.set(startKey, []);
           upcomingByDay.get(startKey).push(ev);
         }

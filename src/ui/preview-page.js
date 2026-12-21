@@ -626,7 +626,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
               <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
               <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
             </div>
-            <span style="letter-spacing:0.06em;font-size:10.5px;">C · W · O · R</span>
+            <span style="letter-spacing:0.06em;font-size:10.5px;">H · O · C · W · R</span>
           </div>
         </div>
 
@@ -663,8 +663,15 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
             </div>
 
             <div class="field">
-              <label class="lbl">Enabled Screens & Order</label>
+              <label class="lbl">
+                <span>Enabled Screens &amp; Order</span>
+                <span style="display:inline-flex;gap:5px;">
+                  <button id="onePageModeBtn" type="button" class="small" title="Enable only the All-in-One page">1-Page Mode</button>
+                  <button id="allScreensBtn" type="button" class="small" title="Enable all screens">All</button>
+                </span>
+              </label>
               <div id="screenOrderList" class="screen-list"></div>
+              <p class="hint">Want one permanent wall screen? Click <strong>1-Page Mode</strong> (All-in-One only) then <strong>Save &amp; Refresh</strong>.</p>
             </div>
 
             <div class="field-row">
@@ -840,7 +847,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
               <table class="kbd-table">
                 <tr><td>Page Next / D-pad → / Space</td><td>Next screen (instant from cache)</td></tr>
                 <tr><td>Page Prev / D-pad ←</td><td>Previous screen (instant)</td></tr>
-                <tr><td>C / W / O</td><td>Jump to Calendar / Weather / Overview</td></tr>
+                <tr><td>H / O / C / W</td><td>Jump to All-in-One / Overview / Calendar / Weather</td></tr>
                 <tr><td>A</td><td>Pause or resume Auto-Cycle mode</td></tr>
                 <tr><td>R / Enter / D-pad Center</td><td>Force live sync from NAS right now</td></tr>
                 <tr><td>Home / Back / Q</td><td>Cleanly exit back to normal Kindle UI</td></tr>
@@ -869,6 +876,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
     let currentIdx = 0;
     let clearPasswordRequested = false;
     let discoveredCalendars = [];
+    let isDirty = false;
 
     const tabsEl = document.getElementById('screenTabs');
     const modeEl = document.getElementById('viewMode');
@@ -931,6 +939,8 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
       bezelEl.className = 'kindle-bezel ' + (portrait ? 'is-portrait' : 'is-landscape');
       quickPortraitBtn.classList.toggle('active', portrait);
       quickLandscapeBtn.classList.toggle('active', !portrait);
+      document.getElementById('prevBtn').disabled = SCREENS.length <= 1;
+      document.getElementById('nextBtn').disabled = SCREENS.length <= 1;
       document.getElementById('optEink').textContent = portrait
         ? 'E-Ink 16-Gray PNG (600×800)'
         : 'E-Ink 16-Gray PNG (800×600)';
@@ -1032,6 +1042,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
         up.onclick = () => {
           [screenOrderState[idx - 1], screenOrderState[idx]] = [screenOrderState[idx], screenOrderState[idx - 1]];
           renderScreenOrderList();
+          markDirty();
         };
         const down = document.createElement('button');
         down.type = 'button';
@@ -1041,6 +1052,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
         down.onclick = () => {
           [screenOrderState[idx + 1], screenOrderState[idx]] = [screenOrderState[idx], screenOrderState[idx + 1]];
           renderScreenOrderList();
+          markDirty();
         };
         acts.appendChild(up);
         acts.appendChild(down);
@@ -1075,7 +1087,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
         del.type = 'button';
         del.className = 'small danger';
         del.textContent = '✕';
-        del.onclick = () => { feedsState.splice(idx, 1); renderFeedsList(); };
+        del.onclick = () => { feedsState.splice(idx, 1); renderFeedsList(); markDirty(); };
         top.appendChild(cb);
         top.appendChild(nameInp);
         top.appendChild(del);
@@ -1095,6 +1107,24 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
     document.getElementById('addFeedBtn').onclick = () => {
       feedsState.push({ name: '', url: '', enabled: true });
       renderFeedsList();
+      markDirty();
+    };
+
+    document.getElementById('onePageModeBtn').onclick = () => {
+      const homeIdx = screenOrderState.findIndex((s) => s.id === 'home');
+      if (homeIdx > 0) {
+        const [homeItem] = screenOrderState.splice(homeIdx, 1);
+        screenOrderState.unshift(homeItem);
+      }
+      screenOrderState.forEach((s) => { s.enabled = (s.id === 'home'); });
+      renderScreenOrderList();
+      markDirty();
+    };
+
+    document.getElementById('allScreensBtn').onclick = () => {
+      screenOrderState.forEach((s) => { s.enabled = true; });
+      renderScreenOrderList();
+      markDirty();
     };
 
     // --- Populate form from CONFIG ---
@@ -1188,6 +1218,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
       document.getElementById('icloudPassword').value = '';
       document.getElementById('icloudPassword').placeholder = 'Will be cleared on Save';
       document.getElementById('pwSavedBadge').style.display = 'none';
+      markDirty();
     };
 
     // --- City Geocoding Search ---
@@ -1230,6 +1261,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
             resultsEl.innerHTML = '';
             status.className = 'status-box ok';
             status.textContent = 'Selected ' + r.name + ' (' + r.latitude + ', ' + r.longitude + ' · ' + r.timezone + '). Click Save & Refresh below.';
+            markDirty();
           };
           resultsEl.appendChild(btn);
         });
@@ -1267,6 +1299,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
           if (idx >= 0) list.splice(idx, 1); else list.push(name);
           document.getElementById('calIncludeInput').value = list.join(', ');
           renderCalPills();
+          markDirty();
         };
         pillsEl.appendChild(b);
       });
@@ -1296,6 +1329,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
         }
         status.className = 'status-box ok';
         status.textContent = 'Connected! Found ' + discoveredCalendars.length + ' calendar(s): ' + discoveredCalendars.join(', ') + '. Click Save & Refresh below.';
+        markDirty();
       } catch (err) {
         status.className = 'status-box err';
         status.textContent = err.message;
@@ -1402,6 +1436,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
         populateForm();
         loadScreen(true);
 
+        isDirty = false;
         saveMsgEl.className = 'save-msg ok';
         saveMsgEl.textContent = 'Settings saved!';
       } catch (err) {
@@ -1453,8 +1488,12 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
         ensureOption(document.getElementById('rotationSelect'), oriNow + ':' + rotNow, oriNow + ' (' + rotNow + '°)');
         updateHeaderBadges();
         loadScreen(false);
-        saveMsgEl.className = 'save-msg ok';
-        saveMsgEl.textContent = 'Switched to ' + oriNow + '!';
+        if (isDirty) {
+          markDirty();
+        } else {
+          saveMsgEl.className = 'save-msg ok';
+          saveMsgEl.textContent = 'Switched to ' + oriNow + '!';
+        }
       } catch (err) {
         saveMsgEl.className = 'save-msg err';
         saveMsgEl.textContent = err.message;
@@ -1468,10 +1507,12 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
 
     // --- Hardware preview navigation ---
     document.getElementById('prevBtn').onclick = () => {
+      if (SCREENS.length <= 1) return;
       currentIdx = (currentIdx - 1 + SCREENS.length) % SCREENS.length;
       loadScreen(false);
     };
     document.getElementById('nextBtn').onclick = () => {
+      if (SCREENS.length <= 1) return;
       currentIdx = (currentIdx + 1) % SCREENS.length;
       loadScreen(false);
     };
@@ -1485,10 +1526,12 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
       if (e.key === ' ' && tag === 'BUTTON') return;
       if (e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
+        if (SCREENS.length <= 1) return;
         currentIdx = (currentIdx + 1) % SCREENS.length;
         loadScreen(false);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
+        if (SCREENS.length <= 1) return;
         currentIdx = (currentIdx - 1 + SCREENS.length) % SCREENS.length;
         loadScreen(false);
       } else if (e.key === 'r' || e.key === 'R') {
@@ -1498,6 +1541,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
 
     // Highlight when user edits any setting so it's clear Save & Refresh is needed
     function markDirty() {
+      isDirty = true;
       saveMsgEl.className = 'save-msg dirty';
       saveMsgEl.textContent = '● Unsaved changes — click Save & Refresh';
     }

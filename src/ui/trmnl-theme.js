@@ -16,6 +16,8 @@ export function escapeHtml(str) {
 function badgeIconSvg(type) {
   const attrs = 'width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"';
   switch (type) {
+    case 'home':
+      return `<svg ${attrs}><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6h5v6"/></svg>`;
     case 'calendar':
       return `<svg ${attrs}><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
     case 'weather':
@@ -343,10 +345,11 @@ export function renderTrmnlShell({
         ${showSubtitle ? `<span class="bar-subtitle">${escapeHtml(subtitle)}</span>` : ''}
         ${badgeText ? `<span class="${chipClass}">${escapeHtml(badgeText)}</span>` : ''}
       </div>
+      ${(totalScreens > 1 || !isPortrait) ? `
       <div class="bar-center">
-        <div class="page-dots">${dots}</div>
-        ${isPortrait ? '' : '<span class="bar-hint">◀ ▶ PAGE · R SYNC</span>'}
-      </div>
+        ${totalScreens > 1 ? `<div class="page-dots">${dots}</div>` : ''}
+        ${isPortrait ? '' : `<span class="bar-hint">${totalScreens > 1 ? '◀ ▶ PAGE · ' : ''}R SYNC</span>`}
+      </div>` : ''}
       <div class="bar-right">
         <span class="mono">${escapeHtml(updatedLabel)}</span>
         ${batterySvg(battery, charging)}

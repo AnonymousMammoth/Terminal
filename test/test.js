@@ -393,7 +393,7 @@ async function testServerAndRenders() {
     const screensRes = await invokeServer(server, '/api/screens.txt');
     assert.equal(screensRes.status, 200);
     const ids = screensRes.body.toString('utf8').trim().split('\n');
-    assert.deepEqual(ids, ['overview', 'calendar', 'weather']);
+    assert.deepEqual(ids, ['home', 'overview', 'calendar', 'weather']);
 
     // 1. Test Portrait mode (600x800, rotation=0)
     for (const id of ids) {
@@ -446,6 +446,35 @@ async function testServerAndRenders() {
     assert.equal(studioRes.status, 200);
     assert.ok(studioRes.body.toString('utf8').includes('Kindle 3 TRMNL Studio'));
     console.log('✓ Interactive Preview Studio HTML served cleanly');
+
+    // 3. Test 1-Page Mode (screens: ["home"]) with Clear Today (UK Bank Holidays only) in Portrait & Landscape
+    const clearCfg = path.join(OUT_DIR, 'clear-home-config.json');
+    fs.writeFileSync(
+      clearCfg,
+      JSON.stringify({
+        display: { orientation: 'portrait', width: 600, height: 800, kindleRotation: 0, timezone: 'Europe/London', timeFormat: '24h' },
+        screens: ['home'],
+        demoMode: false,
+        weather: { locationName: 'Penryn', latitude: 50.1681, longitude: -5.1042, units: 'metric' },
+        calendar: { daysAhead: 14, ukBankHolidays: true, icloud: { enabled: false }, icsFeeds: [] },
+      }),
+      'utf8'
+    );
+    const prevDemo = process.env.DEMO_MODE;
+    delete process.env.DEMO_MODE;
+    process.env.CONFIG_PATH = clearCfg;
+    try {
+      const clearPortRes = await invokeServer(server, '/preview/home.png?battery=94&charging=1&force=1');
+      assert.equal(clearPortRes.status, 200);
+      assert.deepEqual(readPngHeader(clearPortRes.body), { width: 600, height: 800, bitDepth: 8, colorType: 0, interlace: 0 });
+      assertBottomBarIntact(clearPortRes.body, 'home-clear-portrait', 600, 800);
+      fs.writeFileSync(path.join(OUT_DIR, 'portrait-home-clear.png'), clearPortRes.body);
+      console.log(`✓ Rendered 1-Page Mode CLEAR-TODAY PORTRAIT home: ${clearPortRes.body.length}B (bottom bar verified)`);
+    } finally {
+      process.env.DEMO_MODE = prevDemo;
+      process.env.CONFIG_PATH = path.resolve(__dirname, '../config.example.json');
+      try { fs.unlinkSync(clearCfg); } catch {}
+    }
 
     await testSettingsApi(server);
   } finally {

@@ -15,6 +15,7 @@
     "cycleMinutes": 0
   },
   "screens": [
+    "home",
     "overview",
     "calendar",
     "weather"

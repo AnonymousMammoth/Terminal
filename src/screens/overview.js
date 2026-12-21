@@ -1,8 +1,9 @@
 /**
  * TRMNL-style Combined Daily Overview screen.
- *   - Portrait  (600x800): Wall-poster vertical layout — Big Date header -> Weather Hero + 12h Sparkline
- *                          -> 3-Day Outlook strip -> Generous Today & Tomorrow Agenda.
- *   - Landscape (800x600): Two-column split — Today/Tomorrow Agenda on left, Weather + Sparkline + 3-day on right.
+ * Blends live Local Weather with BOTH Today's schedule AND upcoming events over the next `daysAhead` days.
+ *   - Portrait  (600x800): Wall-poster vertical layout — Big Date -> Weather Hero + 12h Sparkline + 3-Day Strip
+ *                          -> Today's Schedule + Coming Up (next N days).
+ *   - Landscape (800x600): Two-column split — Today + Coming Up on left, Weather + Sparkline + 3-day on right.
  */
 import { getCalendarData } from '../lib/icloud-caldav.js';
 import { getLocalParts } from '../lib/ics-parser.js';
@@ -28,6 +29,21 @@ function getEventDayKeys(ev, timezone) {
     return keys;
   }
   return [formatYmd(startLp.y, startLp.mo, startLp.d)];
+}
+
+function formatCompactDayBadge(dayKey, tomorrowKey) {
+  if (dayKey === tomorrowKey) return 'TOMORROW';
+  const [y, mo, d] = dayKey.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, mo - 1, d, 12, 0, 0));
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  })
+    .format(dt)
+    .replace(/,/g, '')
+    .toUpperCase();
 }
 
 function selectActiveSlice(events, nowMs, maxCount) {
@@ -62,7 +78,9 @@ function miniSparklineSvg(hourly, W = 264, H = 74) {
   const yAt = (t) => padT + plotH - ((t - minT) / span) * plotH;
 
   const pts = slice.map((h, i) => `${xAt(i).toFixed(1)},${yAt(h.temp).toFixed(1)}`).join(' ');
-  const labels = [0, 4, 8, slice.length - 1].map((i) => {
+  const last = slice.length - 1;
+  const markerIndices = [...new Set([0, Math.round(last / 3), Math.round((last * 2) / 3), last])];
+  const labels = markerIndices.map((i) => {
     const x = xAt(i);
     const y = yAt(slice[i].temp);
     return `
@@ -83,27 +101,52 @@ function miniSparklineSvg(hourly, W = 264, H = 74) {
 
 const OVERVIEW_CSS = `
   /* ===== Shared agenda rows ===== */
+  .ov-port svg,
+  .ov-grid svg {
+    display: block;
+  }
   .ov-item {
     display: grid;
-    grid-template-columns: 64px 1fr auto;
+    grid-template-columns: 78px 1fr auto;
     align-items: center;
     gap: 10px;
-    padding: 8.5px 0;
+    padding: 8px 0;
     border-bottom: 1px solid #D8D8D8;
   }
   .ov-item:last-child { border-bottom: none; }
   .ov-item.is-now {
     background: #F1F1F1;
-    margin: 0 -8px;
-    padding: 8.5px 8px;
+    margin: 2px 0;
+    padding: 8px 8px;
     border-radius: 6px;
     border-bottom-color: transparent;
   }
   .ov-item.is-past { opacity: 0.48; }
+  .ov-time-col {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
   .ov-time {
     font-family: "JetBrains Mono", monospace;
     font-size: 13px;
     font-weight: 800;
+    white-space: nowrap;
+  }
+  .ov-up-date {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #000000;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .ov-up-subtime {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #555555;
+    margin-top: 2px;
     white-space: nowrap;
   }
   .ov-title {
@@ -123,23 +166,45 @@ const OVERVIEW_CSS = `
     text-overflow: ellipsis;
   }
   .ov-day-sub {
-    font-size: 10.5px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
     font-weight: 700;
-    color: #444444;
+    color: #333333;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
+    padding: 1.5px 5px;
+    border: 1.2px solid #777777;
+    border-radius: 3px;
+    max-width: 104px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: inline-block;
   }
   .ov-section-divider {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 9px 0 4px 0;
+    margin: 9px 0 3px 0;
   }
   .ov-section-divider::after {
     content: "";
     flex: 1;
     height: 1.5px;
     background: #000000;
+  }
+  .ov-clear-today {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #F4F4F4;
+    border: 1.2px dashed #999999;
+    border-radius: 7px;
+    padding: 7px 11px;
+    margin: 3px 0 4px 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #333333;
   }
 
   /* ===== Landscape (800x600) ===== */
@@ -160,7 +225,7 @@ const OVERVIEW_CSS = `
     justify-content: space-between;
     padding-bottom: 10px;
     border-bottom: 2px solid #000000;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
   .ov-big-date {
     font-size: 30px;
@@ -203,6 +268,9 @@ const OVERVIEW_CSS = `
     font-weight: 600;
     color: #444444;
     margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .ov-wx-pills {
     display: grid;
@@ -256,7 +324,7 @@ const OVERVIEW_CSS = `
     display: flex;
     flex-direction: column;
     height: 100%;
-    gap: 14px;
+    gap: 13px;
   }
   .ov-p-head {
     display: flex;
@@ -278,14 +346,21 @@ const OVERVIEW_CSS = `
     font-weight: 900;
     letter-spacing: -0.03em;
     line-height: 1;
+    white-space: nowrap;
+  }
+  .ov-p-loc {
+    max-width: 210px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .ov-p-wx-card {
     border: 2px solid #000000;
     border-radius: 12px;
-    padding: 14px 16px 12px 16px;
+    padding: 13px 16px 11px 16px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 9px;
   }
   .ov-p-wx-top {
     display: grid;
@@ -337,7 +412,7 @@ const OVERVIEW_CSS = `
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
     border-top: 1.5px solid #000000;
-    padding-top: 9px;
+    padding-top: 8px;
   }
   .ov-p-daychip {
     display: flex;
@@ -365,7 +440,8 @@ const OVERVIEW_CSS = `
     margin-bottom: 4px;
   }
   .ov-p-agenda .ov-item {
-    padding: 8px 0;
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
   .ov-p-agenda .ov-title {
     font-size: 15.5px;
@@ -387,6 +463,7 @@ export default {
   async render({ cfg, now, screenIndex, totalScreens, battery, charging, force }) {
     const tz = cfg.display.timezone;
     const tf = cfg.display.timeFormat;
+    const daysAhead = Number(cfg.calendar.daysAhead || 10);
     const isPortrait = cfg.display.orientation === 'portrait' || cfg.display.height > cfg.display.width;
     const width = isPortrait ? 600 : 800;
     const height = isPortrait ? 800 : 600;
@@ -399,6 +476,7 @@ export default {
     const lp = getLocalParts(now, tz);
     const todayKey = formatYmd(lp.y, lp.mo, lp.d);
     const tomorrowKey = addDaysYmd(lp.y, lp.mo, lp.d, 1);
+    const maxDayKey = addDaysYmd(lp.y, lp.mo, lp.d, daysAhead);
     const nowMs = now.getTime();
 
     const weekdayLong = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'long' }).format(now);
@@ -411,26 +489,28 @@ export default {
     }).format(now);
 
     const todayEvents = [];
-    const tomorrowEvents = [];
+    const upcomingEvents = [];
 
     for (const ev of cal.events) {
       const keys = getEventDayKeys(ev, tz);
       const ongoingFromYesterday = !ev.allDay && keys[0] < todayKey && ev.end.getTime() > nowMs;
       if (keys.includes(todayKey) || ongoingFromYesterday) {
         todayEvents.push(ev);
-      }
-      if (keys.includes(tomorrowKey)) {
-        tomorrowEvents.push(ev);
+      } else {
+        const firstFutureKey = keys.find((k) => k > todayKey && k <= maxDayKey);
+        if (firstFutureKey) {
+          upcomingEvents.push({ ...ev, dayKey: firstFutureKey });
+        }
       }
     }
 
     let nextMarked = false;
 
-    const renderEventItem = (ev, allowLiveStatus) => {
-      const isPast = allowLiveStatus && !ev.allDay && ev.end.getTime() < nowMs;
-      const isNow = allowLiveStatus && !ev.allDay && ev.start.getTime() <= nowMs && ev.end.getTime() >= nowMs;
+    const renderTodayItem = (ev) => {
+      const isPast = !ev.allDay && ev.end.getTime() < nowMs;
+      const isNow = !ev.allDay && ev.start.getTime() <= nowMs && ev.end.getTime() >= nowMs;
       let isNext = false;
-      if (allowLiveStatus && !ev.allDay && !isPast && !isNow && !nextMarked) {
+      if (!ev.allDay && !isPast && !isNow && !nextMarked) {
         isNext = true;
         nextMarked = true;
       }
@@ -443,7 +523,9 @@ export default {
 
       return `
         <div class="ov-item${cls}">
-          <span class="ov-time">${ev.allDay ? 'ALL DAY' : escapeHtml(formatTime(ev.start, tz, tf, { compact: true }))}</span>
+          <div class="ov-time-col">
+            <span class="ov-time">${ev.allDay ? 'ALL DAY' : escapeHtml(formatTime(ev.start, tz, tf, { compact: true }))}</span>
+          </div>
           <div style="min-width:0;">
             <div class="ov-title">${escapeHtml(ev.title)}</div>
             ${ev.location ? `<div class="ov-loc">${escapeHtml(ev.location)}</div>` : ''}
@@ -452,6 +534,47 @@ export default {
         </div>
       `;
     };
+
+    const renderUpcomingItem = (ev) => {
+      const dayLabel = formatCompactDayBadge(ev.dayKey, tomorrowKey);
+      const timeLabel = ev.allDay ? 'ALL DAY' : formatTime(ev.start, tz, tf, { compact: true });
+      return `
+        <div class="ov-item">
+          <div class="ov-time-col">
+            <span class="ov-up-date">${escapeHtml(dayLabel)}</span>
+            <span class="ov-up-subtime">${escapeHtml(timeLabel)}</span>
+          </div>
+          <div style="min-width:0;">
+            <div class="ov-title">${escapeHtml(ev.title)}</div>
+            ${ev.location ? `<div class="ov-loc">${escapeHtml(ev.location)}</div>` : ''}
+          </div>
+          <div><span class="ov-day-sub">${escapeHtml(ev.calendar)}</span></div>
+        </div>
+      `;
+    };
+
+    // Smart slot allocation: always show upcoming events (next N days) in remaining space
+    const maxTotalRows = isPortrait ? 7 : 6;
+    const maxTodayRows = upcomingEvents.length > 0 ? Math.min(4, maxTotalRows - 2) : maxTotalRows;
+    const showToday = selectActiveSlice(todayEvents, nowMs, maxTodayRows);
+    const slotsForUpcoming = todayEvents.length === 0
+      ? Math.max(1, maxTotalRows - 1)
+      : Math.max(0, maxTotalRows - showToday.length);
+    const showUpcoming = upcomingEvents.slice(0, slotsForUpcoming);
+    const hiddenUpcoming = Math.max(0, upcomingEvents.length - showUpcoming.length);
+
+    const agendaRowsHtml = `
+      ${showToday.length > 0
+        ? showToday.map(renderTodayItem).join('')
+        : `<div class="ov-clear-today">
+            <span>${cal.status === 'error' ? 'Calendar sync error — check config' : 'Clear schedule today'}</span>
+            <span class="mono" style="font-size:11px;">${upcomingEvents.length} UPCOMING</span>
+          </div>`}
+      ${showUpcoming.length > 0 ? `
+        <div class="ov-section-divider"><span class="section-label">Coming Up · Next ${daysAhead} Days${hiddenUpcoming > 0 ? ` (+${hiddenUpcoming})` : ''}</span></div>
+        ${showUpcoming.map(renderUpcomingItem).join('')}
+      ` : (todayEvents.length === 0 ? `<div style="padding:18px 0;font-size:13.5px;color:#555;font-weight:600;">No upcoming events in the next ${daysAhead} days.</div>` : '')}
+    `;
 
     const c = wx.current;
     const badgeText = (cal.isDemo || wx.isDemo)
@@ -465,10 +588,6 @@ export default {
     let bodyHtml;
 
     if (isPortrait) {
-      const showToday = selectActiveSlice(todayEvents, nowMs, 5);
-      const remainingSlots = Math.max(0, 7 - showToday.length);
-      const showTomorrow = tomorrowEvents.slice(0, Math.min(3, remainingSlots));
-
       const dayChips = (wx.daily || []).slice(1, 4).map((d) => `
         <div class="ov-p-daychip">
           <span style="display:inline-flex;align-items:center;gap:5px;">
@@ -486,9 +605,9 @@ export default {
               <div class="ov-p-kicker">${escapeHtml(weekdayLong)}</div>
               <div class="ov-p-date">${lp.d} ${escapeHtml(monthLong)}</div>
             </div>
-            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
-              <span class="pill-solid">${todayEvents.length} EVENT${todayEvents.length === 1 ? '' : 'S'} TODAY</span>
-              <span class="section-label">${escapeHtml(wx.locationName)}</span>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-width:225px;flex-shrink:0;">
+              <span class="pill-solid">${todayEvents.length} TODAY · ${upcomingEvents.length} UPCOMING</span>
+              <span class="section-label ov-p-loc">${escapeHtml(wx.locationName)}</span>
             </div>
           </header>
 
@@ -514,26 +633,16 @@ export default {
 
           <section class="ov-p-agenda">
             <div class="ov-p-agenda-head">
-              <span class="section-label">Today’s Schedule</span>
+              <span class="section-label">Schedule &amp; Upcoming</span>
               <span class="section-label ov-p-cal-names">${escapeHtml(cal.calendars.slice(0, 3).join(' · '))}</span>
             </div>
             <div class="ov-list">
-              ${showToday.length > 0
-                ? showToday.map((ev) => renderEventItem(ev, true)).join('')
-                : `<div style="padding:24px 0;font-size:15px;font-weight:700;color:#444;">${cal.status === 'error' ? 'Calendar sync error — check config.' : 'No events scheduled today.'}</div>`}
-              ${showTomorrow.length > 0 ? `
-                <div class="ov-section-divider"><span class="section-label">Tomorrow</span></div>
-                ${showTomorrow.map((ev) => renderEventItem(ev, false)).join('')}
-              ` : ''}
+              ${agendaRowsHtml}
             </div>
           </section>
         </div>
       `;
     } else {
-      const showToday = selectActiveSlice(todayEvents, nowMs, 5);
-      const remainingSlots = Math.max(0, 7 - showToday.length);
-      const showTomorrow = tomorrowEvents.slice(0, Math.min(3, remainingSlots));
-
       const forecastRows = (wx.daily || []).slice(1, 4).map((d) => `
         <div class="ov-f-row">
           <span>${escapeHtml(d.dayName)}</span>
@@ -548,28 +657,22 @@ export default {
           <section class="ov-left">
             <div class="ov-date-head">
               <span class="ov-big-date">${escapeHtml(dateTitle)}</span>
-              <span class="pill-solid">${todayEvents.length} TODAY</span>
+              <span class="pill-solid">${todayEvents.length} TODAY · ${upcomingEvents.length} UPCOMING</span>
             </div>
             <div class="ov-list">
-              ${showToday.length > 0
-                ? showToday.map((ev) => renderEventItem(ev, true)).join('')
-                : `<div style="padding:20px 0;font-size:15px;font-weight:700;color:#444;">${cal.status === 'error' ? 'Calendar sync error — check config.' : 'No events scheduled today.'}</div>`}
-              ${showTomorrow.length > 0 ? `
-                <div class="ov-section-divider"><span class="section-label">Tomorrow</span></div>
-                ${showTomorrow.map((ev) => renderEventItem(ev, false)).join('')}
-              ` : ''}
+              ${agendaRowsHtml}
             </div>
           </section>
 
           <aside class="ov-right">
             <div>
               <div class="ov-wx-top">
-                <div>
+                <div style="min-width:0;">
                   <div class="ov-wx-temp">${c.temp}°</div>
                   <div class="ov-wx-cond">${escapeHtml(c.label)}</div>
                   <div class="ov-wx-hl">${escapeHtml(wx.locationName)} · H ${c.high}° L ${c.low}°</div>
                 </div>
-                <div>${weatherIconSvg(c.icon, 66)}</div>
+                <div style="flex-shrink:0;">${weatherIconSvg(c.icon, 66)}</div>
               </div>
 
               <div class="ov-wx-pills">

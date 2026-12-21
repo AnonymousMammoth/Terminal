@@ -551,7 +551,7 @@ export async function getCalendarData(cfg, { force = false } = {}) {
   const now = Date.now();
   const daysAhead = cfg.calendar.daysAhead || 10;
   const windowStart = new Date(now - 24 * 3600_000);
-  const windowEnd = new Date(now + daysAhead * 24 * 3600_000);
+  const windowEnd = new Date(now + (daysAhead + 1) * 24 * 3600_000);
 
   const hasIcloud = Boolean(cfg.calendar.icloud?.enabled && cfg.calendar.icloud.appleId && cfg.calendar.icloud.appPassword);
   const activeFeeds = (cfg.calendar.icsFeeds || []).filter((f) => f.enabled && f.url);

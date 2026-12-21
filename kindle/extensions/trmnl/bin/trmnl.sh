@@ -6,7 +6,7 @@
 # Physical controls while running (D-pad adapts automatically to Portrait/Landscape):
 #   Page Next / Visual Right or Down on D-pad / Space : Next screen (instant)
 #   Page Prev / Visual Left or Up on D-pad            : Previous screen (instant)
-#   C / W / O                                         : Jump to Calendar / Weather / Overview
+#   H / O / C / W                                     : Jump to All-in-One / Overview / Calendar / Weather
 #   A                                                 : Pause / resume Auto-Cycle mode
 #   D-pad Center / R / Enter                          : Force live sync from NAS
 #   Home / Back / Q                                   : Exit cleanly back to Kindle UI
@@ -90,8 +90,8 @@ FRAMEWORK_STOPPED=0
 CLEANED=0
 RENDER_COUNT=0
 HAS_DRAWN_IMAGE=0
-SCREENS="overview calendar weather"
-SCREEN_COUNT=3
+SCREENS="home overview calendar weather"
+SCREEN_COUNT=4
 CUR_IDX=1
 AUTO_CYCLE_PAUSED=0
 SYNC_ELAPSED=0
@@ -262,6 +262,7 @@ reload_settings_from_cache() {
   [ -r "$CACHE_DIR/settings.active" ] || return 0
 
   OLD_SID="$(get_screen_at "$SCREENS" "$CUR_IDX")"
+  OLD_COUNT="$SCREEN_COUNT"
   OLD_ROT="$ROTATION"
   OLD_CYCLE="$CYCLE_SECONDS"
 
@@ -274,6 +275,11 @@ reload_settings_from_cache() {
           if [ "$CNT" -ge 1 ]; then
             SCREENS="$CLEAN_V"
             SCREEN_COUNT="$CNT"
+            if [ "$OLD_COUNT" -eq 1 ] && [ "$CNT" -gt 1 ]; then
+              SETTINGS_FORCE_REDRAW=1
+            elif [ "$OLD_COUNT" -gt 1 ] && [ "$CNT" -eq 1 ]; then
+              SETTINGS_FORCE_REDRAW=1
+            fi
             MAPPED="$(find_screen_index "$SCREENS" "$OLD_SID")"
             if [ "$MAPPED" -gt 0 ]; then
               CUR_IDX="$MAPPED"
@@ -523,7 +529,8 @@ exec 3<>"$FIFO"
       30)         echo "TOGGLE_CYCLE" >&3 ;;  # A (pause/resume Auto-Cycle)
       46)         echo "JUMP calendar" >&3 ;; # C
       17)         echo "JUMP weather" >&3 ;;  # W
-      24|35)      echo "JUMP overview" >&3 ;; # O / H
+      24)         echo "JUMP overview" >&3 ;; # O
+      35)         echo "JUMP home" >&3 ;;     # H
       102|158|16) echo "EXIT" >&3; break ;;   # Home, Back, Q
     esac
   done
@@ -550,12 +557,14 @@ start_async_sync 1
 while IFS= read -r CMD <&3; do
   case "$CMD" in
     NEXT)
+      [ "$SCREEN_COUNT" -le 1 ] && continue
       CYCLE_ELAPSED=0
       CUR_IDX=$((CUR_IDX + 1))
       [ "$CUR_IDX" -gt "$SCREEN_COUNT" ] && CUR_IDX=1
       draw_current_screen 1
       ;;
     PREV)
+      [ "$SCREEN_COUNT" -le 1 ] && continue
       CYCLE_ELAPSED=0
       CUR_IDX=$((CUR_IDX - 1))
       [ "$CUR_IDX" -lt 1 ] && CUR_IDX="$SCREEN_COUNT"
