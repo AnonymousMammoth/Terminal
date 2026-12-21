@@ -559,6 +559,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
     }
     .save-msg.ok { color: #86EFAC; }
     .save-msg.err { color: #FCA5A5; }
+    .save-msg.dirty { color: #FDE047; }
 
     .kbd-table {
       width: 100%;
@@ -1493,6 +1494,18 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
       } else if (e.key === 'r' || e.key === 'R') {
         loadScreen(true);
       }
+    });
+
+    // Highlight when user edits any setting so it's clear Save & Refresh is needed
+    function markDirty() {
+      saveMsgEl.className = 'save-msg dirty';
+      saveMsgEl.textContent = '● Unsaved changes — click Save & Refresh';
+    }
+    document.querySelector('.panel-body').addEventListener('change', (e) => {
+      if (e.target && e.target.id !== 'citySearchInput') markDirty();
+    });
+    document.querySelector('.panel-body').addEventListener('input', (e) => {
+      if (e.target && e.target.id !== 'citySearchInput') markDirty();
     });
 
     populateForm();

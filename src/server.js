@@ -304,12 +304,16 @@ export function createServer() {
           const body = await readJsonBody(req);
           const updated = saveConfigUpdate(body, [...SCREEN_REGISTRY.keys()]);
           renderCache.clear();
+          console.log(
+            `[http] POST /api/config -> 200 (ori=${updated.display.orientation} rot=${updated.display.kindleRotation} ukBh=${updated.calendar.ukBankHolidays} screens=${updated.screens.join(',')})`
+          );
           sendJson(res, 200, {
             ok: true,
             config: sanitizeConfigForClient(updated),
             screens: getEnabledScreens(updated).map((s) => ({ id: s.id, name: s.name, hotkey: s.hotkey || '' })),
           });
         } catch (err) {
+          console.error(`[http] POST /api/config -> ${err.statusCode || 400}: ${err.message}`);
           sendJson(res, err.statusCode || 400, { ok: false, error: err.message });
         }
         return;
@@ -355,6 +359,7 @@ export function createServer() {
           const calendars = await testIcloudConnection(appleId, appPassword);
           sendJson(res, 200, { ok: true, calendars });
         } catch (err) {
+          console.error(`[http] POST /api/config -> ${err.statusCode || 400}: ${err.message}`);
           sendJson(res, err.statusCode || 400, { ok: false, error: err.message });
         }
         return;
