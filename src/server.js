@@ -12,7 +12,7 @@
  *   POST /api/test-icloud        -> Verify Apple ID + App-Specific Password & list iCloud calendars
  *   GET  /screen/:id.png         -> Rotated 600x800 8-bit grayscale PNG for Kindle 3 `eips -g`
  *   GET  /screen/:id.sha         -> Short SHA-256 hash so Kindle avoids flashing unchanged screens
- *   GET  /preview/:id.png        -> Upright 800x600 8-bit grayscale PNG for browser preview
+ *   GET  /preview/:id.png        -> Upright 8-bit grayscale PNG (600x800 portrait or 800x600 landscape)
  *   GET  /preview/:id.html       -> Raw HTML source for rapid layout tweaks
  */
 import crypto from 'node:crypto';
@@ -255,7 +255,7 @@ export function createServer() {
       if (pathname === '/api/kindle-settings.txt') {
         const refreshSec = Math.max(60, Math.round((cfg.server.refreshMinutes || 10) * 60));
         const cycleSec = Math.max(0, Math.round((cfg.display.cycleMinutes || 0) * 60));
-        const rot = cfg.display.kindleRotation ?? 90;
+        const rot = cfg.display.kindleRotation ?? 0;
         const lines = [
           `screens=${screens.map((s) => s.id).join(' ')}`,
           `refresh_seconds=${refreshSec}`,
@@ -383,7 +383,7 @@ export function createServer() {
         return;
       }
 
-      // Upright 800x600 grayscale PNG for browser preview: /preview/:id.png
+      // Upright grayscale PNG for browser preview: /preview/:id.png
       m = pathname.match(/^\/preview\/([a-z0-9_-]+)\.png$/i);
       if (m) {
         const telemetry = parseTelemetry(url);

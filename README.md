@@ -125,5 +125,5 @@ Your Kindle 3 automatically discovers new screens on its next sync (or when you 
 | `GET /api/screens` | JSON metadata for enabled screens |
 | `GET /screen/:id.png` | Rotated `600×800` 8-bit grayscale PNG for Kindle `eips -g` (`?battery=95&charging=1&force=1`) |
 | `GET /screen/:id.sha` | 16-char SHA-256 hash so Kindle skips flashing when unchanged |
-| `GET /preview/:id.png` | Upright `800×600` 8-bit grayscale PNG |
+| `GET /preview/:id.png` | Upright 8-bit grayscale PNG (`600×800` portrait or `800×600` landscape) |
 | `GET /preview/:id.html` | Raw HTML source for rapid CSS iteration |

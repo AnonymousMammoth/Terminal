@@ -148,6 +148,16 @@ async function testPngPipeline() {
   assert.equal(dec90.gray[0 * 2 + 1], 0, '90° CW top-left mapped to top-right');
   assert.equal(dec90.gray[0 * 2 + 0], 170, '90° CW bottom-left mapped to top-left');
 
+  const res270 = convertForKindle(srcPng, { rotation: 270, quantizeLevels: 16 });
+  const dec270 = decodePngToGrayscale(res270.kindlePng);
+  assert.equal(dec270.gray[3 * 2 + 0], 0, '270° CW top-left mapped to bottom-left');
+  assert.equal(dec270.gray[0 * 2 + 1], 255, '270° CW bottom-right mapped to top-right');
+
+  const res180 = convertForKindle(srcPng, { rotation: 180, quantizeLevels: 16 });
+  const dec180 = decodePngToGrayscale(res180.kindlePng);
+  assert.equal(dec180.gray[1 * 4 + 3], 0, '180° top-left mapped to bottom-right');
+  assert.equal(dec180.gray[0 * 4 + 0], 255, '180° bottom-right mapped to top-left');
+
   // Test crop support
   const big = new Uint8Array(10 * 10).fill(255);
   big[5 * 10 + 3] = 0; // (3, 5) black
@@ -325,7 +335,40 @@ async function testSettingsApi(server) {
     const onDisk = JSON.parse(fs.readFileSync(tmpCfg, 'utf8'));
     assert.equal(onDisk.demoMode, false, 'Env DEMO_MODE=true must not overwrite disk demoMode');
 
-    console.log('✓ Settings API (GET/POST /api/config, CSRF/SSRF guards, env-isolation, /api/kindle-settings.txt) passed');
+    // Legacy config migration: file with width=800, height=600, kindleRotation=90 and NO orientation
+    // must stay landscape after a partial save (e.g. changing weather location)
+    const legacyCfg = path.join(OUT_DIR, 'legacy-config.json');
+    fs.writeFileSync(legacyCfg, JSON.stringify({ display: { width: 800, height: 600, kindleRotation: 90 } }), 'utf8');
+    process.env.CONFIG_PATH = legacyCfg;
+    try {
+      const partialRes = await invokeServer(server, '/api/config', {
+        method: 'POST',
+        body: { weather: { locationName: 'York' } },
+      });
+      assert.equal(partialRes.status, 200);
+      const partialSaved = JSON.parse(partialRes.body.toString('utf8'));
+      assert.equal(partialSaved.config.display.orientation, 'landscape');
+      assert.equal(partialSaved.config.display.width, 800);
+      assert.equal(partialSaved.config.display.height, 600);
+      assert.equal(partialSaved.config.display.kindleRotation, 90);
+
+      // Quick-switch to Portrait 0° updates width/height cleanly to 600x800
+      const flipRes = await invokeServer(server, '/api/config', {
+        method: 'POST',
+        body: { display: { orientation: 'portrait', kindleRotation: 0 } },
+      });
+      assert.equal(flipRes.status, 200);
+      const flipped = JSON.parse(flipRes.body.toString('utf8'));
+      assert.equal(flipped.config.display.orientation, 'portrait');
+      assert.equal(flipped.config.display.width, 600);
+      assert.equal(flipped.config.display.height, 800);
+      assert.equal(flipped.config.display.kindleRotation, 0);
+    } finally {
+      try { fs.unlinkSync(legacyCfg); } catch {}
+      process.env.CONFIG_PATH = tmpCfg;
+    }
+
+    console.log('✓ Settings API (GET/POST /api/config, CSRF/SSRF guards, env-isolation, legacy migration, /api/kindle-settings.txt) passed');
   } finally {
     if (prevCfgPath === undefined) delete process.env.CONFIG_PATH;
     else process.env.CONFIG_PATH = prevCfgPath;

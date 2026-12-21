@@ -249,8 +249,9 @@ export function loadConfig() {
   if (process.env.DISPLAY_TIMEZONE && process.env.DISPLAY_TIMEZONE.trim() !== '') {
     cfg.display.timezone = process.env.DISPLAY_TIMEZONE.trim();
   }
-  if (process.env.DISPLAY_ORIENTATION === 'portrait' || process.env.DISPLAY_ORIENTATION === 'landscape') {
-    cfg.display.orientation = process.env.DISPLAY_ORIENTATION;
+  const envOri = (process.env.DISPLAY_ORIENTATION || '').trim().toLowerCase();
+  if (envOri === 'portrait' || envOri === 'landscape') {
+    cfg.display.orientation = envOri;
   }
   if (process.env.KINDLE_ROTATION !== undefined && process.env.KINDLE_ROTATION.trim() !== '') {
     const r = ((Number(process.env.KINDLE_ROTATION) % 360) + 360) % 360;
@@ -447,6 +448,7 @@ export function saveConfigUpdate(payload, validScreenIds = ['overview', 'calenda
         next.display.cycleMinutes = cm;
       }
     }
+    normalizeDisplayOrientation(next.display);
 
     if (Array.isArray(payload.screens)) {
       const filtered = payload.screens.filter((id) => validScreenIds.includes(id));

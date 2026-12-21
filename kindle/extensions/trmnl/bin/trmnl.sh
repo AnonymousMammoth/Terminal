@@ -3,7 +3,7 @@
 # Kindle 3 Keyboard (FW 3.4.2 / 3.4.3, BusyBox v1.7.2) — Native TRMNL Client
 # Pure POSIX /bin/sh — zero extra binaries required on the Kindle.
 #
-# Physical controls while running (ROTATION=90, keyboard on right):
+# Physical controls while running (D-pad adapts automatically to Portrait/Landscape):
 #   Page Next / Visual Right or Down on D-pad / Space : Next screen (instant)
 #   Page Prev / Visual Left or Up on D-pad            : Previous screen (instant)
 #   C / W / O                                         : Jump to Calendar / Weather / Overview

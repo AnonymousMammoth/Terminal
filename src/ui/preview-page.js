@@ -1101,14 +1101,19 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
 
       const cm = Number(CONFIG.display?.cycleMinutes || 0);
       ensureOption(document.getElementById('cycleModeSelect'), cm, 'Auto-Cycle every ' + cm + ' minutes');
+      const envOv = CONFIG.meta?.envOverrides || {};
       const ori = isPortraitConfig() ? 'portrait' : 'landscape';
       const rot = Number(CONFIG.display?.kindleRotation ?? (ori === 'portrait' ? 0 : 90));
-      ensureOption(document.getElementById('rotationSelect'), ori + ':' + rot, ori + ' (' + rot + '°)');
+      const rotSel = document.getElementById('rotationSelect');
+      ensureOption(rotSel, ori + ':' + rot, ori + ' (' + rot + '°)');
+      rotSel.disabled = Boolean(envOv.orientation);
+      rotSel.title = envOv.orientation ? 'Controlled by DISPLAY_ORIENTATION / KINDLE_ROTATION env var' : '';
+      quickPortraitBtn.disabled = Boolean(envOv.orientation);
+      quickLandscapeBtn.disabled = Boolean(envOv.orientation);
       document.getElementById('timeFormatSelect').value = CONFIG.display?.timeFormat || '24h';
       const rm = Number(CONFIG.server?.refreshMinutes || 10);
       ensureOption(document.getElementById('refreshSelect'), rm, 'Every ' + rm + ' minutes');
 
-      const envOv = CONFIG.meta?.envOverrides || {};
       const demoCheck = document.getElementById('demoModeCheck');
       demoCheck.checked = Boolean(CONFIG.demoMode);
       demoCheck.disabled = Boolean(envOv.demoMode);
@@ -1327,9 +1332,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
           refreshMinutes: Number(document.getElementById('refreshSelect').value),
         },
         display: {
-          orientation: selectedOrientation,
           cycleMinutes: Number(document.getElementById('cycleModeSelect').value),
-          kindleRotation: selectedRotation,
           timeFormat: document.getElementById('timeFormatSelect').value,
         },
         screens: enabledScreens,
@@ -1350,6 +1353,10 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
       };
 
       // Omit fields controlled by Docker env vars so saving doesn't clobber disk config
+      if (!envOv.orientation) {
+        payload.display.orientation = selectedOrientation;
+        payload.display.kindleRotation = selectedRotation;
+      }
       if (!envOv.timezone) {
         payload.display.timezone = document.getElementById('wxTimezone').value.trim();
       }
@@ -1429,10 +1436,13 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
         if (!res.ok || !data.ok) throw new Error(data.error || 'Switch failed');
         CONFIG = data.config;
         SCREENS = data.screens;
-        populateForm();
-        loadScreen(true);
+        const oriNow = isPortraitConfig() ? 'portrait' : 'landscape';
+        const rotNow = Number(CONFIG.display?.kindleRotation ?? (oriNow === 'portrait' ? 0 : 90));
+        ensureOption(document.getElementById('rotationSelect'), oriNow + ':' + rotNow, oriNow + ' (' + rotNow + '°)');
+        updateHeaderBadges();
+        loadScreen(false);
         saveMsgEl.className = 'save-msg ok';
-        saveMsgEl.textContent = 'Switched to ' + orientation + '!';
+        saveMsgEl.textContent = 'Switched to ' + oriNow + '!';
       } catch (err) {
         saveMsgEl.className = 'save-msg err';
         saveMsgEl.textContent = err.message;

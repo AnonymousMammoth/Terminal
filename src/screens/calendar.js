@@ -426,13 +426,16 @@ const CALENDAR_CSS = `
     font-size: 38px;
   }
   .cal-port-top .ev-title {
-    font-size: 16px;
+    font-size: 15.5px;
+  }
+  .cal-port-top .event-row {
+    padding: 7.5px 0;
   }
   .cal-port-bottom {
-    flex: 0 0 258px;
-    height: 258px;
+    flex: 0 0 252px;
+    height: 252px;
     border-top: 2.5px solid #000000;
-    padding-top: 14px;
+    padding-top: 12px;
     display: grid;
     grid-template-columns: 252px 1fr;
     gap: 16px;
@@ -444,6 +447,12 @@ const CALENDAR_CSS = `
   .cal-port-bottom .upcoming-box {
     border-left: 1.5px solid #CCCCCC;
     padding-left: 15px;
+  }
+  .cal-port-bottom .up-day-group {
+    margin-bottom: 5px;
+  }
+  .cal-port-bottom .up-day-label {
+    margin-bottom: 2px;
   }
   .cal-port-bottom .up-time {
     width: 48px;

@@ -258,10 +258,15 @@ const WEATHER_CSS = `
     height: 100%;
     gap: 11px;
   }
+  .wx-chart-card svg,
+  .wx-p-day-row svg {
+    display: block;
+  }
   .wx-p-hero {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     border: 2.5px solid #000000;
     border-radius: 12px;
     padding: 14px 20px;
@@ -313,12 +318,19 @@ const WEATHER_CSS = `
   }
   .wx-p-day-row {
     display: grid;
-    grid-template-columns: 60px 34px 1fr 44px 36px 96px 36px;
+    grid-template-columns: 58px 32px 1fr 44px 42px 84px 42px;
     align-items: center;
-    gap: 8px;
-    padding: 7.5px 14px;
+    gap: 7px;
+    padding: 8px 14px;
     border-bottom: 1px solid #D4D4D4;
     font-size: 13.5px;
+  }
+  .wx-p-loc-pill {
+    max-width: 155px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
   }
   .wx-p-day-row:last-child { border-bottom: none; }
   .wx-p-day-row.is-today { background: #F4F4F4; }
@@ -398,8 +410,8 @@ export default {
                 <div class="wx-p-sub">Feels ${c.feelsLike}° · High ${c.high}° · Low ${c.low}°</div>
               </div>
             </div>
-            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
-              <span class="pill-solid">${escapeHtml(wx.locationName)}</span>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;">
+              <span class="pill-solid wx-p-loc-pill">${escapeHtml(wx.locationName)}</span>
               <span class="mono" style="font-size:12px;font-weight:700;color:#444;">Rain ${c.precipProb}%</span>
             </div>
           </section>

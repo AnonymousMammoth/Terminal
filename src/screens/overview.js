@@ -365,10 +365,16 @@ const OVERVIEW_CSS = `
     margin-bottom: 4px;
   }
   .ov-p-agenda .ov-item {
-    padding: 9.5px 0;
+    padding: 8px 0;
   }
   .ov-p-agenda .ov-title {
-    font-size: 16px;
+    font-size: 15.5px;
+  }
+  .ov-p-cal-names {
+    max-width: 240px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 `;
 
@@ -459,8 +465,8 @@ export default {
     let bodyHtml;
 
     if (isPortrait) {
-      const showToday = selectActiveSlice(todayEvents, nowMs, 6);
-      const remainingSlots = Math.max(0, 8 - showToday.length);
+      const showToday = selectActiveSlice(todayEvents, nowMs, 5);
+      const remainingSlots = Math.max(0, 7 - showToday.length);
       const showTomorrow = tomorrowEvents.slice(0, Math.min(3, remainingSlots));
 
       const dayChips = (wx.daily || []).slice(1, 4).map((d) => `
@@ -509,7 +515,7 @@ export default {
           <section class="ov-p-agenda">
             <div class="ov-p-agenda-head">
               <span class="section-label">Today’s Schedule</span>
-              <span class="section-label">${escapeHtml(cal.calendars.slice(0, 3).join(' · '))}</span>
+              <span class="section-label ov-p-cal-names">${escapeHtml(cal.calendars.slice(0, 3).join(' · '))}</span>
             </div>
             <div class="ov-list">
               ${showToday.length > 0
