@@ -1,0 +1,41 @@
+{
+  "server": {
+    "port": 8080,
+    "host": "0.0.0.0",
+    "refreshMinutes": 10
+  },
+  "display": {
+    "width": 800,
+    "height": 600,
+    "kindleRotation": 90,
+    "quantizeLevels": 16,
+    "timezone": "Europe/London",
+    "timeFormat": "24h",
+    "cycleMinutes": 0
+  },
+  "screens": [
+    "overview",
+    "calendar",
+    "weather"
+  ],
+  "demoMode": false,
+  "weather": {
+    "locationName": "London",
+    "latitude": 51.5074,
+    "longitude": -0.1278,
+    "units": "metric",
+    "cacheMinutes": 10
+  },
+  "calendar": {
+    "cacheMinutes": 5,
+    "daysAhead": 10,
+    "icloud": {
+      "enabled": false,
+      "appleId": "",
+      "appPassword": "",
+      "includeCalendars": [],
+      "excludeCalendars": ["Reminders", "Siri Suggestions"]
+    },
+    "icsFeeds": []
+  }
+}

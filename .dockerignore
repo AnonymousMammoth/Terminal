@@ -1,0 +1,10 @@
+.git
+.gitignore
+data/
+config.json
+.env
+.env.*
+tmp/
+node_modules/
+*.log
+.DS_Store

@@ -1,0 +1,15 @@
+{
+  "name": "kindle-trmnl",
+  "version": "1.0.0",
+  "description": "TRMNL-style e-ink dashboard server for Kindle 3 Keyboard (runs on your NAS via Docker)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "DEMO_MODE=true node src/server.js",
+    "test": "node test/test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

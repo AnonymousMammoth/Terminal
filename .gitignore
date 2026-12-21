@@ -1,0 +1,13 @@
+# Local secrets & user configuration (NEVER commit to public repo!)
+config.json
+config.json.tmp*
+data/*
+!data/.gitkeep
+.env
+.env.*
+
+# Runtime / test artifacts
+*.log
+tmp/
+node_modules/
+.DS_Store

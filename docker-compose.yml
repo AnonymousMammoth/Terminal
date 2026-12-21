@@ -1,0 +1,24 @@
+services:
+  kindle-trmnl:
+    build: .
+    container_name: kindle-trmnl
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - CONFIG_PATH=/app/data/config.json
+      # Optional: match your NAS user/group ID (e.g. Synology 1026/100, UGREEN/Linux 1000/1000)
+      - PUID=1000
+      - PGID=1000
+      # Optional: override timezone or keep secrets out of data/config.json
+      # - DISPLAY_TIMEZONE=Europe/London
+      # - ICLOUD_APPLE_ID=you@icloud.com
+      # - ICLOUD_APP_PASSWORD=xxxx-xxxx-xxxx-xxxx
+      # - DEMO_MODE=false
+    # Writable directory mount lets you configure Weather, iCloud Calendar, and Auto-Cycle
+    # directly from the Web UI at http://<your-nas-ip>:8080 (saved to ./data/config.json).
+    volumes:
+      - ./data:/app/data
+    # Recommended for headless Chromium stability inside Docker
+    shm_size: "256m"
+    init: true

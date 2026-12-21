@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "name": "TRMNL Dashboard",
+      "priority": 1,
+      "items": [
+        {
+          "name": "Start Dashboard",
+          "priority": 1,
+          "action": "/bin/sh",
+          "params": "bin/launch.sh",
+          "exitmenu": true
+        },
+        {
+          "name": "Test NAS Connection",
+          "priority": 2,
+          "action": "/bin/sh",
+          "params": "bin/test_nas.sh",
+          "exitmenu": false,
+          "status": false
+        },
+        {
+          "name": "Test Hardware Buttons",
+          "priority": 3,
+          "action": "/bin/sh",
+          "params": "bin/keytest.sh",
+          "exitmenu": true
+        },
+        {
+          "name": "Stop Dashboard",
+          "priority": 4,
+          "action": "/bin/sh",
+          "params": "bin/stop.sh",
+          "exitmenu": false,
+          "status": false
+        }
+      ]
+    }
+  ]
+}

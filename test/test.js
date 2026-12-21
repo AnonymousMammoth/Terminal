@@ -1,0 +1,376 @@
+/**
+ * End-to-end verification suite:
+ *   1. RFC 5545 ICS + RRULE (WEEKLY, MONTHLY multi-BYMONTHDAY, YEARLY floating holiday, DST all-day, Apple TZID, EXDATE, RECURRENCE-ID)
+ *   2. iCloud CalDAV XML parser (CDATA, self-closing tags, single-pass entity + emoji decoding)
+ *   3. PNG Color-Type-0 (8-bit grayscale) + crop + 90°/270° rotation math verification
+ *   4. Full Chromium -> E-Ink PNG render of Overview, Calendar, and Weather screens
+ *   5. Pixel-level verification of bottom TRMNL bar (ensuring zero clipping or wrap-around!)
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { decodeXmlEntities, extractTagContent, extractTagRaw, unwrapXmlText } from '../src/lib/icloud-caldav.js';
+import { normalizeTz, parseIcsEvents } from '../src/lib/ics-parser.js';
+import { convertForKindle, decodePngToGrayscale, encodeGrayscalePng } from '../src/lib/png-eink.js';
+import { createServer } from '../src/server.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const OUT_DIR = path.resolve(__dirname, '../tmp/rendered');
+fs.mkdirSync(OUT_DIR, { recursive: true });
+
+function readPngHeader(buf) {
+  assert.equal(buf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'PNG signature');
+  const width = buf.readUInt32BE(16);
+  const height = buf.readUInt32BE(20);
+  const bitDepth = buf[24];
+  const colorType = buf[25];
+  const interlace = buf[28];
+  return { width, height, bitDepth, colorType, interlace };
+}
+
+async function testCaldavXmlHelpers() {
+  assert.equal(decodeXmlEntities('&amp;quot; &lt;ok&gt; &#x1F389;'), '&quot; <ok> 🎉');
+
+  const sampleXml = `
+    <d:response xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
+      <d:displayname/>
+      <d:resourcetype><d:collection/><c:calendar-color>#ff0000</c:calendar-color></d:resourcetype>
+      <c:calendar-data><![CDATA[BEGIN:VCALENDAR
+SUMMARY:Tom & Jerry &amp; Co
+END:VCALENDAR]]></c:calendar-data>
+    </d:response>
+  `;
+  // Self-closing <d:displayname/> must not match or swallow later tags
+  assert.equal(extractTagContent(sampleXml, 'displayname'), null);
+  // CDATA must be unwrapped verbatim without double-decoding &amp;
+  const calData = unwrapXmlText(extractTagRaw(sampleXml, 'calendar-data'));
+  assert.ok(calData.startsWith('BEGIN:VCALENDAR'));
+  assert.ok(calData.includes('Tom & Jerry &amp; Co'));
+  // <c:calendar-color> inside resourcetype must NOT match as <calendar>
+  const rt = extractTagRaw(sampleXml, 'resourcetype');
+  assert.equal(/<(?:[a-zA-Z0-9_-]+:)?calendar(?:\s[^>]*)?\/?>/i.test(rt), false);
+
+  console.log('✓ iCloud CalDAV XML / CDATA / self-closing tag tests passed');
+}
+
+async function testIcsParser() {
+  assert.equal(normalizeTz('/apple.com/20231001_1/Europe/London', 'UTC'), 'Europe/London');
+  assert.equal(normalizeTz('/mozilla.org/20070129_1/America/New_York', 'UTC'), 'America/New_York');
+
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'BEGIN:VEVENT',
+    'UID:weekly-standup@test',
+    'SUMMARY:Weekly Stand-up\\, Engineering',
+    'LOCATION:Room A',
+    'DTSTART;TZID=/apple.com/20231001_1/Europe/London:20261207T093000',
+    'DTEND;TZID=/apple.com/20231001_1/Europe/London:20261207T100000',
+    'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR',
+    'EXDATE;TZID=Europe/London:20261223T093000',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'UID:weekly-standup@test',
+    'RECURRENCE-ID;TZID=Europe/London:20261221T093000',
+    'SUMMARY:Special Monday Stand-up',
+    'DTSTART;TZID=Europe/London:20261221T101500',
+    'DTEND;TZID=Europe/London:20261221T104500',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'UID:multiday@test',
+    'SUMMARY:Holiday Break',
+    'DTSTART;VALUE=DATE:20261221',
+    'DTEND;VALUE=DATE:20261223',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'UID:payday@test',
+    'SUMMARY:Payday',
+    'DTSTART;VALUE=DATE:20260101',
+    'RRULE:FREQ=MONTHLY;BYMONTHDAY=1,15',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'UID:uk-spring-bh@test',
+    'SUMMARY:Spring Bank Holiday',
+    'DTSTART;VALUE=DATE:20250526',
+    'RRULE:FREQ=YEARLY;BYMONTH=5;BYDAY=-1MO',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+
+  const decEvents = parseIcsEvents(ics, {
+    calendarName: 'Work',
+    timezone: 'Europe/London',
+    windowStart: new Date('2026-12-20T00:00:00Z'),
+    windowEnd: new Date('2026-12-27T00:00:00Z'),
+  });
+
+  const titles = decEvents.map((e) => e.title);
+  assert.ok(titles.includes('Special Monday Stand-up'), 'Override instance present');
+  assert.ok(titles.includes('Holiday Break'), 'Multi-day all-day event present');
+  assert.equal(decEvents.find((e) => e.title === 'Holiday Break').daySpan, 2, 'Multi-day span is 2 days');
+  assert.ok(titles.includes('Weekly Stand-up, Engineering'), 'Friday recurrence present');
+  assert.equal(decEvents.length, 3, `Expected 3 Dec events after EXDATE & override, got ${decEvents.length}: ${titles.join('; ')}`);
+
+  // Multi-value BYMONTHDAY=1,15 in Dec 2026
+  const paydays = parseIcsEvents(ics, {
+    calendarName: 'Work',
+    timezone: 'Europe/London',
+    windowStart: new Date('2026-12-01T00:00:00Z'),
+    windowEnd: new Date('2026-12-16T00:00:00Z'),
+  }).filter((e) => e.title === 'Payday');
+  assert.equal(paydays.length, 2, 'BYMONTHDAY=1,15 should yield 2 paydays in Dec');
+
+  // Floating YEARLY holiday: last Monday of May 2026 is May 25
+  const mayHoliday = parseIcsEvents(ics, {
+    calendarName: 'Holidays',
+    timezone: 'Europe/London',
+    windowStart: new Date('2026-05-01T00:00:00Z'),
+    windowEnd: new Date('2026-06-01T00:00:00Z'),
+  }).find((e) => e.title === 'Spring Bank Holiday');
+  assert.ok(mayHoliday, 'YEARLY BYMONTH=5;BYDAY=-1MO should match May 2026');
+  assert.equal(mayHoliday.start.toISOString().slice(0, 10), '2026-05-24', 'BST midnight May 25 = May 24 23:00Z');
+
+  console.log('✓ ICS parser + RRULE (multi-BYMONTHDAY, YEARLY BYDAY, Apple TZID, multi-day, EXDATE, override) passed');
+}
+
+async function testPngPipeline() {
+  const src = new Uint8Array([
+    0, 50, 70, 85,
+    170, 200, 220, 255,
+  ]);
+  const srcPng = encodeGrayscalePng(src, 4, 2);
+  const res90 = convertForKindle(srcPng, { rotation: 90, quantizeLevels: 16 });
+  const h90 = readPngHeader(res90.kindlePng);
+  assert.deepEqual(h90, { width: 2, height: 4, bitDepth: 8, colorType: 0, interlace: 0 });
+
+  const dec90 = decodePngToGrayscale(res90.kindlePng);
+  assert.equal(dec90.gray[0 * 2 + 1], 0, '90° CW top-left mapped to top-right');
+  assert.equal(dec90.gray[0 * 2 + 0], 170, '90° CW bottom-left mapped to top-left');
+
+  // Test crop support
+  const big = new Uint8Array(10 * 10).fill(255);
+  big[5 * 10 + 3] = 0; // (3, 5) black
+  const bigPng = encodeGrayscalePng(big, 10, 10);
+  const cropped = convertForKindle(bigPng, { rotation: 0, cropWidth: 6, cropHeight: 6 });
+  const decCrop = decodePngToGrayscale(cropped.previewPng);
+  assert.equal(decCrop.width, 6);
+  assert.equal(decCrop.height, 6);
+  assert.equal(decCrop.gray[5 * 6 + 3], 0, 'Cropped pixel preserved');
+  console.log('✓ PNG Color-Type-0 encode/decode + crop + 90° CW rotation passed');
+}
+
+function assertBottomBarIntact(pngBuf, screenId) {
+  const { width, height, gray } = decodePngToGrayscale(pngBuf);
+  assert.equal(width, 800);
+  assert.equal(height, 600);
+
+  // 1. Check .trmnl-bar 2px black border-top at y=554..555 across x=50..750
+  let blackOnDivider = 0;
+  for (let x = 50; x < 750; x++) {
+    if (gray[554 * width + x] === 0 && gray[555 * width + x] === 0) blackOnDivider++;
+  }
+  assert.ok(
+    blackOnDivider >= 690,
+    `${screenId}: TRMNL bottom bar top divider missing at y=554..555 (found ${blackOnDivider}/700 black px)`
+  );
+
+  // 2. Check .bar-badge solid black icon box around x=26..44, y=566..586
+  let darkBadgePixels = 0;
+  for (let y = 566; y < 587; y++) {
+    for (let x = 25; x < 45; x++) {
+      if (gray[y * width + x] < 64) darkBadgePixels++;
+    }
+  }
+  assert.ok(
+    darkBadgePixels >= 150,
+    `${screenId}: bottom bar badge clipped or missing (only ${darkBadgePixels} dark px)`
+  );
+
+  // 3. Check bottom row y=599 is clean white (no wrapped top-of-page border!)
+  let nonWhiteBottom = 0;
+  for (let x = 0; x < width; x++) {
+    if (gray[599 * width + x] < 240) nonWhiteBottom++;
+  }
+  assert.equal(nonWhiteBottom, 0, `${screenId}: bottom row y=599 has ${nonWhiteBottom} non-white pixels (possible clipping/wrap)`);
+}
+
+async function invokeServer(server, reqPath, { method = 'GET', body = undefined, headers: extraHeaders = {} } = {}) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let statusCode = 200;
+    let headers = {};
+    const reqHeaders = { host: 'localhost:8080', ...extraHeaders };
+    if (method === 'POST' && !('content-type' in reqHeaders)) {
+      reqHeaders['content-type'] = 'application/json';
+    }
+    const req = { method, url: reqPath, headers: reqHeaders, _mockBody: body };
+    const res = {
+      headersSent: false,
+      writeHead(code, hdrs = {}) {
+        this.headersSent = true;
+        statusCode = code;
+        headers = hdrs;
+      },
+      end(chunk) {
+        if (chunk !== undefined && chunk !== null) {
+          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
+        }
+        resolve({ status: statusCode, headers, body: Buffer.concat(chunks) });
+      },
+    };
+    try {
+      server.emit('request', req, res);
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+async function testSettingsApi(server) {
+  const tmpCfg = path.join(OUT_DIR, 'test-config.json');
+  try { fs.unlinkSync(tmpCfg); } catch {}
+  const prevCfgPath = process.env.CONFIG_PATH;
+  process.env.CONFIG_PATH = tmpCfg;
+
+  try {
+    const getRes = await invokeServer(server, '/api/config');
+    assert.equal(getRes.status, 200);
+    const initial = JSON.parse(getRes.body.toString('utf8'));
+    assert.ok(initial.config && Array.isArray(initial.availableScreens));
+
+    const saveRes = await invokeServer(server, '/api/config', {
+      method: 'POST',
+      body: {
+        server: { refreshMinutes: 15 },
+        display: { cycleMinutes: 5, kindleRotation: 270, timeFormat: '12h', timezone: 'Europe/London' },
+        screens: ['calendar', 'weather'],
+        weather: { locationName: 'Bristol', latitude: 51.4545, longitude: -2.5879, units: 'metric' },
+        calendar: { icloud: { enabled: true, appleId: 'test@icloud.com', appPassword: 'abcd-efgh-ijkl-mnop' } },
+      },
+    });
+    assert.equal(saveRes.status, 200);
+    const saved = JSON.parse(saveRes.body.toString('utf8'));
+    assert.equal(saved.ok, true);
+    // Secret password must NEVER be echoed back in plaintext
+    assert.equal(saved.config.calendar.icloud.appPassword, '');
+    assert.equal(saved.config.calendar.icloud.hasAppPassword, true);
+    assert.equal(saved.config.display.cycleMinutes, 5);
+    assert.deepEqual(saved.config.screens, ['calendar', 'weather']);
+
+    // Saving again with blank password must preserve existing saved password
+    const save2 = await invokeServer(server, '/api/config', {
+      method: 'POST',
+      body: { weather: { locationName: 'Bath' }, calendar: { icloud: { appPassword: '' } } },
+    });
+    assert.equal(save2.status, 200);
+    const saved2 = JSON.parse(save2.body.toString('utf8'));
+    assert.equal(saved2.config.calendar.icloud.hasAppPassword, true);
+    assert.equal(saved2.config.weather.locationName, 'Bath');
+
+    // Kindle settings txt endpoint reflects updated values
+    const ksRes = await invokeServer(server, '/api/kindle-settings.txt');
+    assert.equal(ksRes.status, 200);
+    const ksTxt = ksRes.body.toString('utf8');
+    assert.ok(ksTxt.includes('screens=calendar weather'));
+    assert.ok(ksTxt.includes('refresh_seconds=900'));
+    assert.ok(ksTxt.includes('cycle_seconds=300'));
+    assert.ok(ksTxt.includes('rotation=270'));
+
+    // CSRF check: non-JSON POST and cross-origin POST must be rejected
+    const csrf1 = await invokeServer(server, '/api/config', {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: { weather: { locationName: 'Evil' } },
+    });
+    assert.equal(csrf1.status, 415);
+
+    const csrf2 = await invokeServer(server, '/api/config', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://evil.example' },
+      body: { weather: { locationName: 'Evil' } },
+    });
+    assert.equal(csrf2.status, 403);
+
+    // SSRF check: loopback & file:// feed URLs rejected
+    const ssrf1 = await invokeServer(server, '/api/config', {
+      method: 'POST',
+      body: { calendar: { icsFeeds: [{ name: 'Bad', url: 'http://127.0.0.1:8080/health', enabled: true }] } },
+    });
+    assert.equal(ssrf1.status, 400);
+
+    const ssrf2 = await invokeServer(server, '/api/config', {
+      method: 'POST',
+      body: { calendar: { icsFeeds: [{ name: 'Bad', url: 'file:///etc/passwd', enabled: true }] } },
+    });
+    assert.equal(ssrf2.status, 400);
+
+    // Empty latitude must fail validation (no silent Null Island 0,0)
+    const emptyLat = await invokeServer(server, '/api/config', {
+      method: 'POST',
+      body: { weather: { latitude: '' } },
+    });
+    assert.equal(emptyLat.status, 400);
+
+    // DEMO_MODE=true env var must NOT leak into saved disk config.json
+    const onDisk = JSON.parse(fs.readFileSync(tmpCfg, 'utf8'));
+    assert.equal(onDisk.demoMode, false, 'Env DEMO_MODE=true must not overwrite disk demoMode');
+
+    console.log('✓ Settings API (GET/POST /api/config, CSRF/SSRF guards, env-isolation, /api/kindle-settings.txt) passed');
+  } finally {
+    if (prevCfgPath === undefined) delete process.env.CONFIG_PATH;
+    else process.env.CONFIG_PATH = prevCfgPath;
+    try { fs.unlinkSync(tmpCfg); } catch {}
+  }
+}
+
+async function testServerAndRenders() {
+  process.env.DEMO_MODE = 'true';
+  const server = createServer();
+
+  const health = await invokeServer(server, '/health');
+  assert.equal(health.status, 200);
+  assert.equal(health.body.toString('utf8').trim(), 'ok');
+
+  const screensRes = await invokeServer(server, '/api/screens.txt');
+  assert.equal(screensRes.status, 200);
+  const ids = screensRes.body.toString('utf8').trim().split('\n');
+  assert.deepEqual(ids, ['overview', 'calendar', 'weather']);
+
+  for (const id of ids) {
+    const prevRes = await invokeServer(server, `/preview/${id}.png?battery=92&charging=1`);
+    assert.equal(prevRes.status, 200);
+    const prevBuf = prevRes.body;
+    const prevHdr = readPngHeader(prevBuf);
+    assert.deepEqual(prevHdr, { width: 800, height: 600, bitDepth: 8, colorType: 0, interlace: 0 });
+    assertBottomBarIntact(prevBuf, id);
+    fs.writeFileSync(path.join(OUT_DIR, `preview-${id}.png`), prevBuf);
+
+    const kRes = await invokeServer(server, `/screen/${id}.png?battery=92&charging=1`);
+    assert.equal(kRes.status, 200);
+    const kBuf = kRes.body;
+    const kHdr = readPngHeader(kBuf);
+    assert.deepEqual(kHdr, { width: 600, height: 800, bitDepth: 8, colorType: 0, interlace: 0 });
+    fs.writeFileSync(path.join(OUT_DIR, `kindle-${id}.png`), kBuf);
+
+    const shaRes = await invokeServer(server, `/screen/${id}.sha?battery=92&charging=1`);
+    assert.equal(shaRes.status, 200);
+    const sha = shaRes.body.toString('utf8').trim();
+    assert.match(sha, /^[0-9a-f]{16}$/);
+
+    console.log(`✓ Rendered ${id}: preview=${prevBuf.length}B (800x600, bottom bar verified) kindle=${kBuf.length}B (600x800 gray8) sha=${sha}`);
+  }
+
+  const studioRes = await invokeServer(server, '/');
+  assert.equal(studioRes.status, 200);
+  assert.ok(studioRes.body.toString('utf8').includes('Kindle 3 TRMNL Studio'));
+  console.log('✓ Interactive Preview Studio HTML served cleanly');
+
+  await testSettingsApi(server);
+}
+
+await testCaldavXmlHelpers();
+await testIcsParser();
+await testPngPipeline();
+await testServerAndRenders();
+console.log('\nAll tests & pixel assertions passed!');
