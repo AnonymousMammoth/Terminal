@@ -10,10 +10,11 @@
 NAS_URL="http://192.168.1.50:8080"
 
 # Fallback rotation (overridden automatically by your NAS Web UI Settings):
-#   90  = Landscape with keyboard on the RIGHT (default)
+#   0   = Portrait upright on wall (default, keyboard at bottom)
+#   180 = Portrait upside-down (keyboard at top)
+#   90  = Landscape with keyboard on the RIGHT
 #   270 = Landscape with keyboard on the LEFT
-#   0   = Unrotated
-ROTATION=90
+ROTATION=0
 
 # Fallback data sync interval in seconds (overridden by NAS Web UI Settings; 600 = 10 min)
 REFRESH_SECONDS=600

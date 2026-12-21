@@ -1,7 +1,8 @@
 /**
- * TRMNL-style iCloud Calendar screen (800x600 landscape).
- * Left: Today's date header + all-day pills + timed agenda (smartly prioritizes NOW/NEXT on busy days).
- * Right: Crisp mini month calendar grid (multi-day event dots + circled today) + Coming Up list.
+ * TRMNL-style iCloud Calendar screen.
+ *   - Portrait  (600x800): Big Date + Today's Agenda on the top 60%, Mini Month Grid + Coming Up
+ *                          cleanly balanced side-by-side across the bottom 40%.
+ *   - Landscape (800x600): Today's Agenda on left, Mini Month Grid + Coming Up stacked on right.
  */
 import { getCalendarData } from '../lib/icloud-caldav.js';
 import { getLocalParts } from '../lib/ics-parser.js';
@@ -16,14 +17,6 @@ function addDaysYmd(y, mo, d, delta) {
   return formatYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
 }
 
-function getDayKey(date, timezone) {
-  const lp = getLocalParts(date, timezone);
-  return formatYmd(lp.y, lp.mo, lp.d);
-}
-
-/**
- * Return every YYYY-MM-DD key spanned by an event (handles multi-day all-day events properly).
- */
 function getEventDayKeys(ev, timezone) {
   const startLp = getLocalParts(ev.start, timezone);
   if (ev.allDay) {
@@ -87,9 +80,6 @@ function renderMiniMonth(year, month, todayDay, eventDaySet) {
   `;
 }
 
-/**
- * On busy days with more events than fit on screen, avoid hiding NOW/NEXT behind finished morning events.
- */
 function selectVisibleTodayEvents(events, nowMs, maxVisible) {
   if (events.length <= maxVisible) {
     return { visible: events, hiddenBefore: 0, hiddenAfter: 0 };
@@ -103,11 +93,9 @@ function selectVisibleTodayEvents(events, nowMs, maxVisible) {
     };
   }
   if (firstActiveIdx === -1) {
-    // All events finished; show the most recent ones
     const start = Math.max(0, events.length - maxVisible);
     return { visible: events.slice(start), hiddenBefore: start, hiddenAfter: 0 };
   }
-  // Keep 1 finished event for context, then fill with NOW + upcoming
   const start = Math.min(firstActiveIdx - 1, Math.max(0, events.length - maxVisible));
   return {
     visible: events.slice(start, start + maxVisible),
@@ -117,19 +105,12 @@ function selectVisibleTodayEvents(events, nowMs, maxVisible) {
 }
 
 const CALENDAR_CSS = `
-  .cal-layout {
-    display: grid;
-    grid-template-columns: 1fr 294px;
-    gap: 20px;
-    height: 100%;
-  }
-
+  /* Shared calendar elements */
   .cal-main {
     display: flex;
     flex-direction: column;
     min-width: 0;
   }
-
   .today-header {
     display: flex;
     align-items: flex-end;
@@ -138,7 +119,6 @@ const CALENDAR_CSS = `
     border-bottom: 2px solid #000000;
     margin-bottom: 11px;
   }
-
   .today-weekday {
     font-size: 13px;
     font-weight: 800;
@@ -147,14 +127,12 @@ const CALENDAR_CSS = `
     color: #333333;
     margin-bottom: 2px;
   }
-
   .today-date {
     font-size: 36px;
     font-weight: 900;
     letter-spacing: -0.03em;
     line-height: 1;
   }
-
   .allday-row {
     display: flex;
     flex-wrap: nowrap;
@@ -162,7 +140,6 @@ const CALENDAR_CSS = `
     margin-bottom: 9px;
     overflow: hidden;
   }
-
   .allday-pill {
     display: inline-flex;
     align-items: center;
@@ -176,13 +153,11 @@ const CALENDAR_CSS = `
     min-width: 0;
     max-width: 100%;
   }
-
   .allday-pill-text {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-
   .allday-tag {
     font-family: "JetBrains Mono", monospace;
     font-size: 10px;
@@ -192,14 +167,12 @@ const CALENDAR_CSS = `
     padding-right: 6px;
     flex-shrink: 0;
   }
-
   .event-list {
     display: flex;
     flex-direction: column;
     flex: 1;
     overflow: hidden;
   }
-
   .event-row {
     display: grid;
     grid-template-columns: 74px 16px 1fr;
@@ -208,15 +181,8 @@ const CALENDAR_CSS = `
     padding: 8.5px 0;
     border-bottom: 1px solid #D4D4D4;
   }
-
-  .event-row:last-child {
-    border-bottom: none;
-  }
-
-  .event-row.is-past {
-    opacity: 0.48;
-  }
-
+  .event-row:last-child { border-bottom: none; }
+  .event-row.is-past { opacity: 0.48; }
   .event-row.is-now {
     background: #F2F2F2;
     margin: 0 -8px;
@@ -224,20 +190,17 @@ const CALENDAR_CSS = `
     border-radius: 6px;
     border-bottom-color: transparent;
   }
-
   .ev-time {
     display: flex;
     flex-direction: column;
     line-height: 1.2;
   }
-
   .ev-start {
     font-size: 14.5px;
     font-weight: 800;
     color: #000000;
     white-space: nowrap;
   }
-
   .ev-end {
     font-size: 11.5px;
     font-weight: 600;
@@ -245,14 +208,12 @@ const CALENDAR_CSS = `
     margin-top: 2px;
     white-space: nowrap;
   }
-
   .ev-rail {
     display: flex;
     flex-direction: column;
     align-items: center;
     padding-top: 4px;
   }
-
   .ev-dot {
     width: 10px;
     height: 10px;
@@ -260,23 +221,15 @@ const CALENDAR_CSS = `
     border: 2.2px solid #000000;
     background: #FFFFFF;
   }
-
   .event-row.is-now .ev-dot,
-  .event-row.is-next .ev-dot {
-    background: #000000;
-  }
-
-  .ev-body {
-    min-width: 0;
-  }
-
+  .event-row.is-next .ev-dot { background: #000000; }
+  .ev-body { min-width: 0; }
   .ev-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
   }
-
   .ev-title {
     font-size: 15.5px;
     font-weight: 700;
@@ -285,7 +238,6 @@ const CALENDAR_CSS = `
     overflow: hidden;
     text-overflow: ellipsis;
   }
-
   .ev-meta {
     display: flex;
     align-items: center;
@@ -295,13 +247,11 @@ const CALENDAR_CSS = `
     color: #444444;
     font-weight: 500;
   }
-
   .ev-loc {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-
   .ev-cal-tag {
     font-family: "JetBrains Mono", monospace;
     font-size: 10px;
@@ -313,7 +263,6 @@ const CALENDAR_CSS = `
     color: #222222;
     flex-shrink: 0;
   }
-
   .empty-card {
     flex: 1;
     border: 2px dashed #AAAAAA;
@@ -323,22 +272,12 @@ const CALENDAR_CSS = `
     align-items: center;
     justify-content: center;
     gap: 6px;
-    margin-top: 10px;
+    margin-top: 8px;
     padding: 16px;
     text-align: center;
   }
-
-  .empty-title {
-    font-size: 20px;
-    font-weight: 800;
-  }
-
-  .empty-sub {
-    font-size: 13.5px;
-    color: #444444;
-    font-weight: 500;
-  }
-
+  .empty-title { font-size: 20px; font-weight: 800; }
+  .empty-sub { font-size: 13.5px; color: #444444; font-weight: 500; }
   .more-note {
     margin-top: auto;
     padding-top: 6px;
@@ -347,40 +286,27 @@ const CALENDAR_CSS = `
     color: #333333;
   }
 
-  .cal-side {
-    border-left: 2px solid #000000;
-    padding-left: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 13px;
-    overflow: hidden;
-  }
-
   .mini-month {
-    border: 1.5px solid #000000;
+    border: 1.6px solid #000000;
     border-radius: 8px;
     padding: 9px 10px 8px 10px;
   }
-
   .mini-month-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 6px;
   }
-
   .mini-month-title {
     font-size: 13.5px;
     font-weight: 800;
     letter-spacing: -0.01em;
   }
-
   .cal-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     text-align: center;
   }
-
   .cal-weekdays {
     font-family: "JetBrains Mono", monospace;
     font-size: 10px;
@@ -390,11 +316,7 @@ const CALENDAR_CSS = `
     border-bottom: 1px solid #DCDCDC;
     margin-bottom: 4px;
   }
-
-  .cal-days {
-    row-gap: 2px;
-  }
-
+  .cal-days { row-gap: 2px; }
   .cal-cell {
     height: 24px;
     display: flex;
@@ -405,7 +327,6 @@ const CALENDAR_CSS = `
     font-weight: 600;
     position: relative;
   }
-
   .cal-cell.today span {
     width: 22px;
     height: 22px;
@@ -415,7 +336,6 @@ const CALENDAR_CSS = `
     color: #FFFFFF;
     font-weight: 800;
   }
-
   .cal-dot {
     width: 4px;
     height: 4px;
@@ -424,14 +344,12 @@ const CALENDAR_CSS = `
     position: absolute;
     bottom: 0;
   }
-
   .upcoming-box {
     display: flex;
     flex-direction: column;
     flex: 1;
     overflow: hidden;
   }
-
   .upcoming-header {
     display: flex;
     align-items: center;
@@ -440,11 +358,7 @@ const CALENDAR_CSS = `
     border-bottom: 1.5px solid #000000;
     margin-bottom: 8px;
   }
-
-  .up-day-group {
-    margin-bottom: 8px;
-  }
-
+  .up-day-group { margin-bottom: 8px; }
   .up-day-label {
     font-family: "JetBrains Mono", monospace;
     font-size: 10.5px;
@@ -454,7 +368,6 @@ const CALENDAR_CSS = `
     color: #222222;
     margin-bottom: 4px;
   }
-
   .up-item {
     display: flex;
     align-items: baseline;
@@ -463,7 +376,6 @@ const CALENDAR_CSS = `
     line-height: 1.35;
     margin-bottom: 3px;
   }
-
   .up-time {
     font-family: "JetBrains Mono", monospace;
     font-size: 11px;
@@ -473,12 +385,68 @@ const CALENDAR_CSS = `
     flex-shrink: 0;
     white-space: nowrap;
   }
-
   .up-title {
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  /* Landscape (800x600) */
+  .cal-layout {
+    display: grid;
+    grid-template-columns: 1fr 294px;
+    gap: 20px;
+    height: 100%;
+  }
+  .cal-side {
+    border-left: 2px solid #000000;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    overflow: hidden;
+  }
+
+  /* Portrait (600x800 Wall Poster Layout) */
+  .cal-port {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    gap: 14px;
+  }
+  .cal-port-top {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .cal-port-top .today-date {
+    font-size: 38px;
+  }
+  .cal-port-top .ev-title {
+    font-size: 16px;
+  }
+  .cal-port-bottom {
+    flex: 0 0 258px;
+    height: 258px;
+    border-top: 2.5px solid #000000;
+    padding-top: 14px;
+    display: grid;
+    grid-template-columns: 252px 1fr;
+    gap: 16px;
+    overflow: hidden;
+  }
+  .cal-port-bottom .mini-month {
+    align-self: start;
+  }
+  .cal-port-bottom .upcoming-box {
+    border-left: 1.5px solid #CCCCCC;
+    padding-left: 15px;
+  }
+  .cal-port-bottom .up-time {
+    width: 48px;
   }
 `;
 
@@ -491,6 +459,10 @@ export default {
   async render({ cfg, now, screenIndex, totalScreens, battery, charging, force }) {
     const tz = cfg.display.timezone;
     const tf = cfg.display.timeFormat;
+    const isPortrait = cfg.display.orientation === 'portrait' || cfg.display.height > cfg.display.width;
+    const width = isPortrait ? 600 : 800;
+    const height = isPortrait ? 800 : 600;
+
     const calData = await getCalendarData(cfg, { force });
 
     const lp = getLocalParts(now, tz);
@@ -532,7 +504,9 @@ export default {
       }
     }
 
-    const maxVisibleToday = todayAllDay.length > 0 ? 5 : 6;
+    const maxVisibleToday = isPortrait
+      ? (todayAllDay.length > 0 ? 5 : 6)
+      : (todayAllDay.length > 0 ? 5 : 6);
     const { visible: visibleToday, hiddenBefore, hiddenAfter } = selectVisibleTodayEvents(
       todayTimed,
       nowMs,
@@ -600,18 +574,18 @@ export default {
         ${noteParts.length > 0 ? `<div class="more-note mono">${escapeHtml(noteParts.join(' · '))}</div>` : ''}`
       : `<div class="empty-card dither-soft">
           <div class="empty-title">${calData.status === 'error' ? 'Calendar sync failed' : todayAllDay.length > 0 ? 'No timed events today' : 'Nothing scheduled today'}</div>
-          <div class="empty-sub">${calData.status === 'error' ? escapeHtml(calData.warning || 'Check iCloud credentials in config.json') : `Press R to sync · ${upcomingByDay.size} upcoming day${upcomingByDay.size === 1 ? '' : 's'} queued`}</div>
+          <div class="empty-sub">${calData.status === 'error' ? escapeHtml(calData.warning || 'Check iCloud credentials in Settings') : `Press R to sync · ${upcomingByDay.size} upcoming day${upcomingByDay.size === 1 ? '' : 's'} queued`}</div>
         </div>`;
 
     const upGroups = [];
-    let remainingLines = 6;
+    let remainingLines = isPortrait ? 5 : 6;
     for (const [dayKey, evs] of [...upcomingByDay.entries()].sort()) {
       if (remainingLines <= 0) break;
       const take = evs.slice(0, Math.min(2, remainingLines));
       remainingLines -= take.length;
       upGroups.push(`
         <div class="up-day-group">
-          <div class="up-day-label">${escapeHtml(formatShortDayHeader(dayKey, tomorrowKey, tz))}</div>
+          <div class="up-day-label">${escapeHtml(formatShortDayHeader(dayKey, tomorrowKey))}</div>
           ${take.map((ev) => `
             <div class="up-item">
               <span class="up-time">${ev.allDay ? 'ALL' : escapeHtml(formatTime(ev.start, tz, tf, { compact: true }))}</span>
@@ -631,31 +605,51 @@ export default {
           ? 'CACHED'
           : '';
 
-    const bodyHtml = `
-      <div class="cal-layout">
-        <section class="cal-main">
-          <div class="today-header">
-            <div>
-              <div class="today-weekday">${escapeHtml(weekdayName)}</div>
-              <div class="today-date">${lp.d} ${escapeHtml(monthLong)}</div>
-            </div>
-            <span class="pill-solid">${totalToday} EVENT${totalToday === 1 ? '' : 'S'} TODAY</span>
-          </div>
-          ${allDayHtml}
-          ${todayEventsHtml}
-        </section>
-        <aside class="cal-side">
-          ${renderMiniMonth(lp.y, lp.mo, lp.d, eventDaySet)}
-          <div class="upcoming-box">
-            <div class="upcoming-header">
-              <span class="section-label">Coming Up</span>
-              <span class="section-label">${Number(cfg.calendar.daysAhead || 10)}D</span>
-            </div>
-            ${upGroups.length > 0 ? upGroups.join('') : '<div class="empty-sub">No upcoming events</div>'}
-          </div>
-        </aside>
+    const todayBlock = `
+      <div class="today-header">
+        <div>
+          <div class="today-weekday">${escapeHtml(weekdayName)}</div>
+          <div class="today-date">${lp.d} ${escapeHtml(monthLong)}</div>
+        </div>
+        <span class="pill-solid">${totalToday} EVENT${totalToday === 1 ? '' : 'S'} TODAY</span>
+      </div>
+      ${allDayHtml}
+      ${todayEventsHtml}
+    `;
+
+    const upcomingBlock = `
+      <div class="upcoming-box">
+        <div class="upcoming-header">
+          <span class="section-label">Coming Up</span>
+          <span class="section-label">${Number(cfg.calendar.daysAhead || 10)}D</span>
+        </div>
+        ${upGroups.length > 0 ? upGroups.join('') : '<div class="empty-sub">No upcoming events</div>'}
       </div>
     `;
+
+    const bodyHtml = isPortrait
+      ? `
+        <div class="cal-port">
+          <section class="cal-main cal-port-top">
+            ${todayBlock}
+          </section>
+          <section class="cal-port-bottom">
+            ${renderMiniMonth(lp.y, lp.mo, lp.d, eventDaySet)}
+            ${upcomingBlock}
+          </section>
+        </div>
+      `
+      : `
+        <div class="cal-layout">
+          <section class="cal-main">
+            ${todayBlock}
+          </section>
+          <aside class="cal-side">
+            ${renderMiniMonth(lp.y, lp.mo, lp.d, eventDaySet)}
+            ${upcomingBlock}
+          </aside>
+        </div>
+      `;
 
     return renderTrmnlShell({
       title: 'iCloud Calendar',
@@ -663,6 +657,8 @@ export default {
       icon: 'calendar',
       bodyHtml,
       extraCss: CALENDAR_CSS,
+      width,
+      height,
       screenIndex,
       totalScreens,
       updatedLabel: `Sync ${formatTime(now, tz, tf, { compact: true })}`,

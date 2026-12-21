@@ -98,7 +98,7 @@ While the Kindle is connected via USB:
    ```sh
    NAS_URL="http://192.168.1.50:8080"
    ```
-   - If you prefer resting the Kindle with the keyboard on the **left** instead of the right, change `ROTATION=270` here **and** `"kindleRotation": 270` in your NAS `data/config.json`.
+   - **Portrait (`600×800`)** and **Landscape (`800×600`)** orientation, rotation, screens, and auto-cycle are all controlled live from the NAS Web UI (`http://<your-nas-ip>:8080`) and pushed to the Kindle automatically on sync.
    - Use plain `http://` (never `https://` — the Kindle 3's 2010 SSL stack cannot negotiate modern TLS).
 3. Safely eject the Kindle from your computer and plug it into your USB desk/wall power supply.
 

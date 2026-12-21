@@ -1,18 +1,16 @@
 /**
- * TRMNL-style Local Weather screen (800x600 landscape).
- * Top: Giant hero temperature + crisp monochrome weather icon + 2x2 stat tiles.
- * Middle: Bespoke 18-hour SVG temperature curve + rain probability bars.
- * Bottom: 5-day forecast strip with high/low temperature range bars.
+ * TRMNL-style Local Weather screen.
+ *   - Portrait  (600x800): Wall-poster layout — Large Hero card -> 4-column metric bar ->
+ *                          18-hour temperature + rain SVG chart -> 5-day horizontal forecast rows with range bars.
+ *   - Landscape (800x600): Hero + 2x2 metric grid -> 18-hour chart -> 5-day vertical cards.
  */
 import { getWeatherData } from '../lib/weather.js';
 import { weatherIconSvg } from '../lib/weather-icons.js';
 import { escapeHtml, formatTime, renderTrmnlShell } from '../ui/trmnl-theme.js';
 
-function renderHourlyChartSvg(hourly) {
+function renderHourlyChartSvg(hourly, W = 740, H = 136) {
   if (!hourly || hourly.length < 2) return '';
 
-  const W = 740;
-  const H = 136;
   const padL = 24;
   const padR = 24;
   const padT = 26;
@@ -30,7 +28,7 @@ function renderHourlyChartSvg(hourly) {
   const xAt = (i) => padL + (i / (hourly.length - 1)) * plotW;
   const yAt = (t) => padT + plotH - ((t - yMin) / (yMax - yMin)) * plotH;
 
-  const barW = Math.max(10, Math.floor(plotW / hourly.length) - 8);
+  const barW = Math.max(9, Math.floor(plotW / hourly.length) - 7);
   const rainBars = hourly.map((h, i) => {
     if (!h.precipProb || h.precipProb < 10) return '';
     const bh = Math.max(4, Math.round((h.precipProb / 100) * (plotH * 0.62)));
@@ -51,7 +49,6 @@ function renderHourlyChartSvg(hourly) {
     pathD += ` C ${cpx.toFixed(1)} ${prev[1].toFixed(1)}, ${cpx.toFixed(1)} ${curr[1].toFixed(1)}, ${curr[0].toFixed(1)} ${curr[1].toFixed(1)}`;
   }
 
-  // Place labels every 3 hours; include last point only if at least 2 steps after prior label
   const lastIdx = hourly.length - 1;
   const markers = [];
   for (let i = 0; i < hourly.length; i++) {
@@ -86,6 +83,7 @@ function renderHourlyChartSvg(hourly) {
 }
 
 const WEATHER_CSS = `
+  /* Shared */
   .wx-layout {
     display: flex;
     flex-direction: column;
@@ -93,14 +91,6 @@ const WEATHER_CSS = `
     height: 100%;
     gap: 12px;
   }
-
-  .wx-top {
-    display: grid;
-    grid-template-columns: 1.15fr 1fr;
-    gap: 18px;
-    align-items: stretch;
-  }
-
   .wx-hero {
     display: flex;
     align-items: center;
@@ -109,36 +99,28 @@ const WEATHER_CSS = `
     border-radius: 10px;
     padding: 14px 18px;
   }
-
-  .wx-hero-icon {
-    flex-shrink: 0;
-  }
-
+  .wx-hero-icon { flex-shrink: 0; }
   .wx-hero-main {
     display: flex;
     flex-direction: column;
     min-width: 0;
   }
-
   .wx-temp-row {
     display: flex;
     align-items: baseline;
     gap: 6px;
   }
-
   .wx-temp {
     font-size: 62px;
     font-weight: 900;
     letter-spacing: -0.04em;
     line-height: 0.95;
   }
-
   .wx-unit {
     font-size: 22px;
     font-weight: 700;
     color: #333333;
   }
-
   .wx-cond {
     font-size: 18px;
     font-weight: 800;
@@ -147,21 +129,12 @@ const WEATHER_CSS = `
     overflow: hidden;
     text-overflow: ellipsis;
   }
-
   .wx-sub {
     font-size: 13px;
     font-weight: 600;
     color: #444444;
     margin-top: 3px;
   }
-
-  .wx-metrics {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 10px;
-  }
-
   .metric-tile {
     border: 1.6px solid #000000;
     border-radius: 8px;
@@ -170,33 +143,28 @@ const WEATHER_CSS = `
     flex-direction: column;
     justify-content: space-between;
   }
-
   .metric-val {
     font-size: 20px;
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1.1;
   }
-
   .metric-sub {
     font-size: 11.5px;
     font-weight: 600;
     color: #444444;
   }
-
   .wx-chart-card {
     border: 1.6px solid #000000;
     border-radius: 10px;
     padding: 10px 8px 6px 8px;
   }
-
   .wx-chart-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 10px 4px 10px;
   }
-
   .wx-legend {
     display: flex;
     align-items: center;
@@ -206,72 +174,14 @@ const WEATHER_CSS = `
     font-weight: 700;
     color: #333333;
   }
-
-  .wx-days {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    border: 2px solid #000000;
-    border-radius: 10px;
-    overflow: hidden;
-    height: 132px;
-  }
-
-  .wx-day {
-    padding: 10px 10px;
-    border-right: 1.5px solid #CCCCCC;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .wx-day:last-child {
-    border-right: none;
-  }
-
-  .wx-day.is-today {
-    background: #F4F4F4;
-  }
-
-  .day-head {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .day-name {
-    font-size: 13.5px;
-    font-weight: 800;
-  }
-
   .day-rain {
     font-family: "JetBrains Mono", monospace;
     font-size: 10.5px;
     font-weight: 700;
-    padding: 1px 4px;
+    padding: 1px 5px;
     border: 1.2px solid #000000;
     border-radius: 3px;
   }
-
-  .day-temps {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .day-hl {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    font-weight: 700;
-  }
-
-  .day-lo {
-    color: #555555;
-  }
-
   .range-track {
     width: 100%;
     height: 6px;
@@ -280,13 +190,146 @@ const WEATHER_CSS = `
     position: relative;
     overflow: hidden;
   }
-
   .range-fill {
     position: absolute;
     top: 0;
     bottom: 0;
     background: #000000;
     border-radius: 3px;
+  }
+
+  /* Landscape (800x600) */
+  .wx-top {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 18px;
+    align-items: stretch;
+  }
+  .wx-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 10px;
+  }
+  .wx-days {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    border: 2px solid #000000;
+    border-radius: 10px;
+    overflow: hidden;
+    height: 132px;
+  }
+  .wx-day {
+    padding: 10px;
+    border-right: 1.5px solid #CCCCCC;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .wx-day:last-child { border-right: none; }
+  .wx-day.is-today { background: #F4F4F4; }
+  .day-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .day-name { font-size: 13.5px; font-weight: 800; }
+  .day-temps {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .day-hl {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .day-lo { color: #555555; }
+
+  /* Portrait (600x800 Wall Poster Layout) */
+  .wx-port {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    gap: 11px;
+  }
+  .wx-p-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 2.5px solid #000000;
+    border-radius: 12px;
+    padding: 14px 20px;
+  }
+  .wx-p-hero-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+  }
+  .wx-p-temp {
+    font-size: 68px;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    line-height: 0.9;
+  }
+  .wx-p-cond {
+    font-size: 19px;
+    font-weight: 800;
+    margin-top: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wx-p-sub {
+    font-size: 13px;
+    font-weight: 600;
+    color: #444444;
+    margin-top: 2px;
+  }
+  .wx-p-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px;
+  }
+  .wx-p-metrics .metric-tile {
+    padding: 8px 10px;
+    min-height: 76px;
+  }
+  .wx-p-metrics .metric-val {
+    font-size: 17.5px;
+  }
+  .wx-p-days {
+    border: 2px solid #000000;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .wx-p-day-row {
+    display: grid;
+    grid-template-columns: 60px 34px 1fr 44px 36px 96px 36px;
+    align-items: center;
+    gap: 8px;
+    padding: 7.5px 14px;
+    border-bottom: 1px solid #D4D4D4;
+    font-size: 13.5px;
+  }
+  .wx-p-day-row:last-child { border-bottom: none; }
+  .wx-p-day-row.is-today { background: #F4F4F4; }
+  .wx-p-day-name { font-weight: 800; }
+  .wx-p-day-cond {
+    font-size: 13px;
+    font-weight: 600;
+    color: #333333;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 `;
 
@@ -299,6 +342,10 @@ export default {
   async render({ cfg, now, screenIndex, totalScreens, battery, charging, force }) {
     const tz = cfg.display.timezone;
     const tf = cfg.display.timeFormat;
+    const isPortrait = cfg.display.orientation === 'portrait' || cfg.display.height > cfg.display.width;
+    const width = isPortrait ? 600 : 800;
+    const height = isPortrait ? 800 : 600;
+
     const wx = await getWeatherData(cfg, { force });
     const c = wx.current;
 
@@ -309,30 +356,6 @@ export default {
     const weekMax = Math.max(...allHighs);
     const weekSpan = Math.max(1, weekMax - weekMin);
 
-    const daysHtml = dailyList.map((d, i) => {
-      const rawLeft = Math.round(((d.low - weekMin) / weekSpan) * 100);
-      const widthPct = Math.max(16, Math.round(((d.high - d.low) / weekSpan) * 100));
-      const leftPct = Math.max(0, Math.min(100 - widthPct, rawLeft));
-      return `
-        <div class="wx-day${i === 0 ? ' is-today' : ''}">
-          <div class="day-head">
-            <span class="day-name">${escapeHtml(d.dayName)}</span>
-            ${d.precipProb >= 15 ? `<span class="day-rain">${d.precipProb}%</span>` : ''}
-          </div>
-          <div>${weatherIconSvg(d.icon, 42)}</div>
-          <div class="day-temps">
-            <div class="day-hl mono">
-              <span class="day-lo">${d.low}°</span>
-              <span>${d.high}°</span>
-            </div>
-            <div class="range-track">
-              <div class="range-fill" style="left:${leftPct}%;width:${widthPct}%;"></div>
-            </div>
-          </div>
-        </div>
-      `;
-    }).join('');
-
     const badgeText = wx.isDemo
       ? 'DEMO'
       : wx.status === 'error'
@@ -341,68 +364,181 @@ export default {
           ? 'CACHED'
           : '';
 
-    const bodyHtml = `
-      <div class="wx-layout">
-        <section class="wx-top">
-          <div class="wx-hero">
-            <div class="wx-hero-icon">${weatherIconSvg(c.icon, 86)}</div>
-            <div class="wx-hero-main">
-              <div class="wx-temp-row">
-                <span class="wx-temp">${c.temp}°</span>
-                <span class="wx-unit">${escapeHtml(wx.tempUnit.replace('°', ''))}</span>
-              </div>
-              <div class="wx-cond">${escapeHtml(c.label)}</div>
-              <div class="wx-sub">Feels ${c.feelsLike}° · High ${c.high}° · Low ${c.low}°</div>
-            </div>
+    let bodyHtml;
+
+    if (isPortrait) {
+      const dayRows = dailyList.map((d, i) => {
+        const rawLeft = Math.round(((d.low - weekMin) / weekSpan) * 100);
+        const widthPct = Math.max(16, Math.round(((d.high - d.low) / weekSpan) * 100));
+        const leftPct = Math.max(0, Math.min(100 - widthPct, rawLeft));
+        return `
+          <div class="wx-p-day-row${i === 0 ? ' is-today' : ''}">
+            <span class="wx-p-day-name">${escapeHtml(d.dayName)}</span>
+            <span>${weatherIconSvg(d.icon, 28)}</span>
+            <span class="wx-p-day-cond">${escapeHtml(d.label)}</span>
+            <span style="text-align:center;">${d.precipProb >= 15 ? `<span class="day-rain">${d.precipProb}%</span>` : ''}</span>
+            <span class="mono" style="text-align:right;font-weight:700;color:#555555;">${d.low}°</span>
+            <div class="range-track"><div class="range-fill" style="left:${leftPct}%;width:${widthPct}%;"></div></div>
+            <span class="mono" style="font-weight:800;">${d.high}°</span>
           </div>
-          <div class="wx-metrics">
+        `;
+      }).join('');
+
+      bodyHtml = `
+        <div class="wx-port">
+          <section class="wx-p-hero">
+            <div class="wx-p-hero-left">
+              <div class="wx-hero-icon">${weatherIconSvg(c.icon, 86)}</div>
+              <div style="min-width:0;">
+                <div class="wx-temp-row">
+                  <span class="wx-p-temp">${c.temp}°</span>
+                  <span class="wx-unit">${escapeHtml(wx.tempUnit.replace('°', ''))}</span>
+                </div>
+                <div class="wx-p-cond">${escapeHtml(c.label)}</div>
+                <div class="wx-p-sub">Feels ${c.feelsLike}° · High ${c.high}° · Low ${c.low}°</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+              <span class="pill-solid">${escapeHtml(wx.locationName)}</span>
+              <span class="mono" style="font-size:12px;font-weight:700;color:#444;">Rain ${c.precipProb}%</span>
+            </div>
+          </section>
+
+          <section class="wx-p-metrics">
             <div class="metric-tile">
               <span class="section-label">Wind</span>
               <div>
-                <div class="metric-val">${c.windSpeed} <span style="font-size:13px;font-weight:700;">${escapeHtml(wx.speedUnit)}</span></div>
-                <div class="metric-sub">Direction ${escapeHtml(c.windDir)}</div>
+                <div class="metric-val">${c.windSpeed} <span style="font-size:11.5px;">${escapeHtml(wx.speedUnit)}</span></div>
+                <div class="metric-sub">${escapeHtml(c.windDir)}</div>
               </div>
             </div>
             <div class="metric-tile">
               <span class="section-label">Humidity</span>
               <div>
                 <div class="metric-val">${c.humidity}%</div>
-                <div class="metric-sub">Rain risk ${c.precipProb}%</div>
+                <div class="metric-sub">Rain ${c.precipProb}%</div>
               </div>
             </div>
             <div class="metric-tile">
               <span class="section-label">UV Index</span>
               <div>
                 <div class="metric-val">${c.uvIndex}</div>
-                <div class="metric-sub">${c.uvIndex >= 6 ? 'High' : c.uvIndex >= 3 ? 'Moderate' : 'Low'} today</div>
+                <div class="metric-sub">${c.uvIndex >= 6 ? 'High' : c.uvIndex >= 3 ? 'Moderate' : 'Low'}</div>
               </div>
             </div>
             <div class="metric-tile">
-              <span class="section-label">Sun</span>
+              <span class="section-label">Daylight</span>
               <div>
-                <div class="metric-val mono" style="font-size:16.5px;">↑ ${escapeHtml(c.sunrise)}</div>
+                <div class="metric-val mono" style="font-size:15px;">↑ ${escapeHtml(c.sunrise)}</div>
                 <div class="metric-sub mono">↓ ${escapeHtml(c.sunset)}</div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <section class="wx-chart-card">
-          <div class="wx-chart-head">
-            <span class="section-label">Next 18 Hours</span>
-            <div class="wx-legend">
-              <span>━ TEMP (${escapeHtml(wx.tempUnit)})</span>
-              <span>▒ RAIN %</span>
+          <section class="wx-chart-card">
+            <div class="wx-chart-head">
+              <span class="section-label">Next 18 Hours</span>
+              <div class="wx-legend">
+                <span>━ TEMP (${escapeHtml(wx.tempUnit)})</span>
+                <span>▒ RAIN %</span>
+              </div>
+            </div>
+            ${renderHourlyChartSvg(wx.hourly, 540, 138)}
+          </section>
+
+          <section class="wx-p-days">
+            ${dayRows}
+          </section>
+        </div>
+      `;
+    } else {
+      const daysHtml = dailyList.map((d, i) => {
+        const rawLeft = Math.round(((d.low - weekMin) / weekSpan) * 100);
+        const widthPct = Math.max(16, Math.round(((d.high - d.low) / weekSpan) * 100));
+        const leftPct = Math.max(0, Math.min(100 - widthPct, rawLeft));
+        return `
+          <div class="wx-day${i === 0 ? ' is-today' : ''}">
+            <div class="day-head">
+              <span class="day-name">${escapeHtml(d.dayName)}</span>
+              ${d.precipProb >= 15 ? `<span class="day-rain">${d.precipProb}%</span>` : ''}
+            </div>
+            <div>${weatherIconSvg(d.icon, 42)}</div>
+            <div class="day-temps">
+              <div class="day-hl mono">
+                <span class="day-lo">${d.low}°</span>
+                <span>${d.high}°</span>
+              </div>
+              <div class="range-track">
+                <div class="range-fill" style="left:${leftPct}%;width:${widthPct}%;"></div>
+              </div>
             </div>
           </div>
-          ${renderHourlyChartSvg(wx.hourly)}
-        </section>
+        `;
+      }).join('');
 
-        <section class="wx-days">
-          ${daysHtml}
-        </section>
-      </div>
-    `;
+      bodyHtml = `
+        <div class="wx-layout">
+          <section class="wx-top">
+            <div class="wx-hero">
+              <div class="wx-hero-icon">${weatherIconSvg(c.icon, 86)}</div>
+              <div class="wx-hero-main">
+                <div class="wx-temp-row">
+                  <span class="wx-temp">${c.temp}°</span>
+                  <span class="wx-unit">${escapeHtml(wx.tempUnit.replace('°', ''))}</span>
+                </div>
+                <div class="wx-cond">${escapeHtml(c.label)}</div>
+                <div class="wx-sub">Feels ${c.feelsLike}° · High ${c.high}° · Low ${c.low}°</div>
+              </div>
+            </div>
+            <div class="wx-metrics">
+              <div class="metric-tile">
+                <span class="section-label">Wind</span>
+                <div>
+                  <div class="metric-val">${c.windSpeed} <span style="font-size:13px;font-weight:700;">${escapeHtml(wx.speedUnit)}</span></div>
+                  <div class="metric-sub">Direction ${escapeHtml(c.windDir)}</div>
+                </div>
+              </div>
+              <div class="metric-tile">
+                <span class="section-label">Humidity</span>
+                <div>
+                  <div class="metric-val">${c.humidity}%</div>
+                  <div class="metric-sub">Rain risk ${c.precipProb}%</div>
+                </div>
+              </div>
+              <div class="metric-tile">
+                <span class="section-label">UV Index</span>
+                <div>
+                  <div class="metric-val">${c.uvIndex}</div>
+                  <div class="metric-sub">${c.uvIndex >= 6 ? 'High' : c.uvIndex >= 3 ? 'Moderate' : 'Low'} today</div>
+                </div>
+              </div>
+              <div class="metric-tile">
+                <span class="section-label">Sun</span>
+                <div>
+                  <div class="metric-val mono" style="font-size:16.5px;">↑ ${escapeHtml(c.sunrise)}</div>
+                  <div class="metric-sub mono">↓ ${escapeHtml(c.sunset)}</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="wx-chart-card">
+            <div class="wx-chart-head">
+              <span class="section-label">Next 18 Hours</span>
+              <div class="wx-legend">
+                <span>━ TEMP (${escapeHtml(wx.tempUnit)})</span>
+                <span>▒ RAIN %</span>
+              </div>
+            </div>
+            ${renderHourlyChartSvg(wx.hourly, 740, 136)}
+          </section>
+
+          <section class="wx-days">
+            ${daysHtml}
+          </section>
+        </div>
+      `;
+    }
 
     return renderTrmnlShell({
       title: 'Local Weather',
@@ -410,6 +546,8 @@ export default {
       icon: 'weather',
       bodyHtml,
       extraCss: WEATHER_CSS,
+      width,
+      height,
       screenIndex,
       totalScreens,
       updatedLabel: `Updated ${formatTime(now, tz, tf, { compact: true })}`,

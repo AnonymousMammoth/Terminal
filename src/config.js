@@ -12,12 +12,14 @@ const DEFAULTS = {
     refreshMinutes: 10,
   },
   display: {
-    width: 800,
-    height: 600,
-    // 90 = landscape with Kindle keyboard on the RIGHT
-    // 270 = landscape with Kindle keyboard on the LEFT
-    // 0 = unrotated
-    kindleRotation: 90,
+    orientation: 'portrait', // 'portrait' (600x800) or 'landscape' (800x600)
+    width: 600,
+    height: 800,
+    // 0   = Portrait upright (600x800, keyboard at bottom)
+    // 180 = Portrait upside-down (600x800, keyboard at top)
+    // 90  = Landscape with Kindle keyboard on the RIGHT (800x600 -> rotated 90° CW)
+    // 270 = Landscape with Kindle keyboard on the LEFT  (800x600 -> rotated 270° CW)
+    kindleRotation: 0,
     quantizeLevels: 16,
     timezone: process.env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
     timeFormat: '24h', // '24h' or '12h'
@@ -199,10 +201,44 @@ function readJsonCached(configPath) {
   }
 }
 
+function normalizeDisplayOrientation(display) {
+  // Infer orientation cleanly for legacy config files that only had width/height/kindleRotation
+  let orientation = display.orientation;
+  if (orientation !== 'portrait' && orientation !== 'landscape') {
+    orientation = Number(display.height) > Number(display.width) || display.kindleRotation === 0 || display.kindleRotation === 180
+      ? 'portrait'
+      : 'landscape';
+  }
+  display.orientation = orientation;
+  if (orientation === 'portrait') {
+    display.width = 600;
+    display.height = 800;
+    if (display.kindleRotation !== 0 && display.kindleRotation !== 180) {
+      display.kindleRotation = 0;
+    }
+  } else {
+    display.width = 800;
+    display.height = 600;
+    if (display.kindleRotation !== 90 && display.kindleRotation !== 270) {
+      display.kindleRotation = 90;
+    }
+  }
+  return display;
+}
+
 export function loadConfig() {
   const configPath = resolveConfigPath();
   const fileCfg = readJsonCached(configPath);
   const cfg = deepMerge(DEFAULTS, fileCfg);
+
+  // If an older config file omitted `orientation` explicitly, derive it from its saved rotation/dimensions
+  if (fileCfg?.display && fileCfg.display.orientation === undefined) {
+    if (fileCfg.display.kindleRotation === 90 || fileCfg.display.kindleRotation === 270 || Number(fileCfg.display.width) > Number(fileCfg.display.height)) {
+      cfg.display.orientation = 'landscape';
+    } else if (fileCfg.display.kindleRotation === 0 || fileCfg.display.kindleRotation === 180 || Number(fileCfg.display.height) > Number(fileCfg.display.width)) {
+      cfg.display.orientation = 'portrait';
+    }
+  }
 
   // Explicit environment overrides (TZ is fallback only so config.json timezone is respected)
   if (process.env.PORT && process.env.PORT.trim() !== '') {
@@ -213,10 +249,19 @@ export function loadConfig() {
   if (process.env.DISPLAY_TIMEZONE && process.env.DISPLAY_TIMEZONE.trim() !== '') {
     cfg.display.timezone = process.env.DISPLAY_TIMEZONE.trim();
   }
-  if (process.env.KINDLE_ROTATION !== undefined && process.env.KINDLE_ROTATION.trim() !== '') {
-    const r = Number(process.env.KINDLE_ROTATION);
-    if ([0, 90, 270].includes(((r % 360) + 360) % 360)) cfg.display.kindleRotation = r;
+  if (process.env.DISPLAY_ORIENTATION === 'portrait' || process.env.DISPLAY_ORIENTATION === 'landscape') {
+    cfg.display.orientation = process.env.DISPLAY_ORIENTATION;
   }
+  if (process.env.KINDLE_ROTATION !== undefined && process.env.KINDLE_ROTATION.trim() !== '') {
+    const r = ((Number(process.env.KINDLE_ROTATION) % 360) + 360) % 360;
+    if ([0, 90, 180, 270].includes(r)) {
+      cfg.display.kindleRotation = r;
+      if (!process.env.DISPLAY_ORIENTATION) {
+        cfg.display.orientation = (r === 0 || r === 180) ? 'portrait' : 'landscape';
+      }
+    }
+  }
+  normalizeDisplayOrientation(cfg.display);
   if (process.env.DEMO_MODE === 'true' || process.env.DEMO_MODE === '1') cfg.demoMode = true;
   if (process.env.DEMO_MODE === 'false' || process.env.DEMO_MODE === '0') cfg.demoMode = false;
 
@@ -246,6 +291,7 @@ export function sanitizeConfigForClient(cfg) {
       refreshMinutes: cfg.server.refreshMinutes,
     },
     display: {
+      orientation: cfg.display.orientation,
       width: cfg.display.width,
       height: cfg.display.height,
       kindleRotation: cfg.display.kindleRotation,
@@ -289,6 +335,7 @@ export function sanitizeConfigForClient(cfg) {
       envOverrides: {
         demoMode: process.env.DEMO_MODE !== undefined,
         timezone: Boolean(process.env.DISPLAY_TIMEZONE),
+        orientation: Boolean(process.env.DISPLAY_ORIENTATION || process.env.KINDLE_ROTATION),
         icloud: Boolean(process.env.ICLOUD_APPLE_ID || process.env.ICLOUD_APP_PASSWORD),
       },
     },
@@ -325,6 +372,23 @@ export function saveConfigUpdate(payload, validScreenIds = ['overview', 'calenda
   }
 
   const base = deepMerge(DEFAULTS, diskFile);
+  // Preserve legacy landscape config files that omitted display.orientation
+  if (diskFile?.display && diskFile.display.orientation === undefined) {
+    if (
+      diskFile.display.kindleRotation === 90 ||
+      diskFile.display.kindleRotation === 270 ||
+      Number(diskFile.display.width) > Number(diskFile.display.height)
+    ) {
+      base.display.orientation = 'landscape';
+    } else if (
+      diskFile.display.kindleRotation === 0 ||
+      diskFile.display.kindleRotation === 180 ||
+      Number(diskFile.display.height) > Number(diskFile.display.width)
+    ) {
+      base.display.orientation = 'portrait';
+    }
+  }
+  normalizeDisplayOrientation(base.display);
   const next = {
     server: { ...base.server },
     display: { ...base.display },
@@ -350,11 +414,20 @@ export function saveConfigUpdate(payload, validScreenIds = ['overview', 'calenda
     }
 
     if (payload.display && typeof payload.display === 'object') {
+      if (payload.display.orientation !== undefined) {
+        const ori = String(payload.display.orientation).trim().toLowerCase();
+        if (ori !== 'portrait' && ori !== 'landscape') fail('Orientation must be "portrait" or "landscape"');
+        next.display.orientation = ori;
+      }
       if (payload.display.kindleRotation !== undefined) {
         const rot = parseStrictNumber(payload.display.kindleRotation, 'Rotation');
-        if (![0, 90, 270].includes(rot)) fail('Rotation must be 0, 90, or 270');
+        if (![0, 90, 180, 270].includes(rot)) fail('Rotation must be 0, 90, 180, or 270');
         next.display.kindleRotation = rot;
+        if (payload.display.orientation === undefined) {
+          next.display.orientation = (rot === 0 || rot === 180) ? 'portrait' : 'landscape';
+        }
       }
+      normalizeDisplayOrientation(next.display);
       if (payload.display.timezone !== undefined) {
         const tz = String(payload.display.timezone).trim();
         if (!tz) fail('Timezone is required');

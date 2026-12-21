@@ -5,9 +5,10 @@
     "refreshMinutes": 10
   },
   "display": {
-    "width": 800,
-    "height": 600,
-    "kindleRotation": 90,
+    "orientation": "portrait",
+    "width": 600,
+    "height": 800,
+    "kindleRotation": 0,
     "quantizeLevels": 16,
     "timezone": "Europe/London",
     "timeFormat": "24h",

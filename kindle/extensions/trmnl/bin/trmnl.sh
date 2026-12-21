@@ -57,7 +57,7 @@ if [ -r "$BASE_DIR/config.sh" ]; then
 fi
 
 : "${NAS_URL:=http://192.168.1.50:8080}"
-: "${ROTATION:=90}"
+: "${ROTATION:=0}"
 : "${REFRESH_SECONDS:=600}"
 : "${CYCLE_SECONDS:=0}"
 : "${FULL_FLASH_EVERY:=6}"
@@ -304,7 +304,7 @@ reload_settings_from_cache() {
         ;;
       rotation)
         case "$V" in
-          0|90|270)
+          0|90|180|270)
             if [ "$V" != "$OLD_ROT" ]; then
               ROTATION="$V"
               echo "$ROTATION" > "${ROTATION_FILE}.tmp" && mv "${ROTATION_FILE}.tmp" "$ROTATION_FILE"
@@ -498,25 +498,27 @@ exec 3<>"$FIFO"
     : "${CUR_ROT:=$ROTATION}"
 
     # Orientation-aware D-pad mapping (matching rotateGrayscale):
-    #   ROTATION=90  (keyboard RIGHT, device turned CCW):
-    #     103(Up)=Visual Left(PREV), 108(Down)=Visual Right(NEXT),
-    #     106(Right)=Visual Up(PREV), 105(Left)=Visual Down(NEXT)
-    #   ROTATION=270 (keyboard LEFT, device turned CW):
-    #     103(Up)=Visual Right(NEXT), 108(Down)=Visual Left(PREV),
-    #     106(Right)=Visual Down(NEXT), 105(Left)=Visual Up(PREV)
-    #   ROTATION=0   (portrait):
+    #   ROTATION=0   (portrait upright):
     #     106(Right)/108(Down)=NEXT, 105(Left)/103(Up)=PREV
+    #   ROTATION=180 (portrait upside-down):
+    #     105(Left)/103(Up)=NEXT, 106(Right)/108(Down)=PREV
+    #   ROTATION=90  (landscape, keyboard RIGHT, device turned CCW):
+    #     108(Down)=Visual Right(NEXT), 105(Left)=Visual Down(NEXT),
+    #     103(Up)=Visual Left(PREV),   106(Right)=Visual Up(PREV)
+    #   ROTATION=270 (landscape, keyboard LEFT, device turned CW):
+    #     103(Up)=Visual Right(NEXT),  106(Right)=Visual Down(NEXT),
+    #     108(Down)=Visual Left(PREV), 105(Left)=Visual Up(PREV)
     case "$CODE" in
       191|104|57) echo "NEXT" >&3 ;; # Page Next buttons + Space
       109|193)    echo "PREV" >&3 ;; # Page Prev buttons
       103)
-        if [ "$CUR_ROT" = "270" ]; then echo "NEXT" >&3; else echo "PREV" >&3; fi ;;
+        if [ "$CUR_ROT" = "270" ] || [ "$CUR_ROT" = "180" ]; then echo "NEXT" >&3; else echo "PREV" >&3; fi ;;
       108)
-        if [ "$CUR_ROT" = "270" ]; then echo "PREV" >&3; else echo "NEXT" >&3; fi ;;
+        if [ "$CUR_ROT" = "270" ] || [ "$CUR_ROT" = "180" ]; then echo "PREV" >&3; else echo "NEXT" >&3; fi ;;
       106)
-        if [ "$CUR_ROT" = "90" ]; then echo "PREV" >&3; else echo "NEXT" >&3; fi ;;
+        if [ "$CUR_ROT" = "90" ] || [ "$CUR_ROT" = "180" ]; then echo "PREV" >&3; else echo "NEXT" >&3; fi ;;
       105)
-        if [ "$CUR_ROT" = "90" ]; then echo "NEXT" >&3; else echo "PREV" >&3; fi ;;
+        if [ "$CUR_ROT" = "90" ] || [ "$CUR_ROT" = "180" ]; then echo "NEXT" >&3; else echo "PREV" >&3; fi ;;
       194|19|28)  echo "REFRESH" >&3 ;;       # D-pad Center, R, Enter
       30)         echo "TOGGLE_CYCLE" >&3 ;;  # A (pause/resume Auto-Cycle)
       46)         echo "JUMP calendar" >&3 ;; # C

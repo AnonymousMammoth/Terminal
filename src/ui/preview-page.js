@@ -154,17 +154,29 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
       justify-content: space-between;
       gap: 8px;
     }
+    /* Simulated Kindle 3 Graphite Bezel — adapts dynamically to Portrait (600x800) & Landscape (800x600) */
     .kindle-bezel {
       background: linear-gradient(145deg, #434549, #2B2D31);
       border-radius: 22px;
-      padding: 18px 22px 18px 18px;
+      padding: 18px 20px;
       box-shadow: 0 26px 65px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.16);
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
       border: 1px solid #52555A;
       max-width: 100%;
       overflow-x: auto;
+    }
+    .kindle-bezel.is-landscape {
+      flex-direction: row;
+      padding: 18px 22px 18px 18px;
+      gap: 16px;
+    }
+    .kindle-stage-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
     .eink-recess {
       background: #D6D5CE;
@@ -180,14 +192,26 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
       position: relative;
       overflow: hidden;
       filter: contrast(0.96) sepia(0.05);
+      transition: width 0.16s ease, height 0.16s ease;
+    }
+    .kindle-bezel.is-portrait .eink-viewport {
+      width: 510px;
+      height: 680px;
     }
     .eink-viewport img,
     .eink-viewport iframe {
-      width: 800px;
-      height: 600px;
+      width: 100%;
+      height: 100%;
       display: block;
       border: 0;
       background: #FFFFFF;
+      object-fit: contain;
+    }
+    .kindle-bezel.is-portrait .eink-viewport iframe {
+      width: 600px;
+      height: 800px;
+      transform: scale(0.85);
+      transform-origin: top left;
     }
     .eink-viewport img.rotated-preview {
       width: 450px;
@@ -199,18 +223,53 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      height: 580px;
-      width: 44px;
+      justify-content: center;
+      gap: 14px;
+      width: 38px;
       flex-shrink: 0;
     }
+    .kindle-bezel.is-landscape .kindle-side-strip {
+      height: 580px;
+      width: 44px;
+      justify-content: space-between;
+    }
+    .kindle-chin {
+      display: none;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 16px 2px;
+      color: #9CA3AF;
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      text-transform: lowercase;
+      user-select: none;
+    }
+    .kindle-bezel.is-portrait .kindle-chin {
+      display: flex;
+    }
+    .kindle-bezel.is-portrait .landscape-only {
+      display: none;
+    }
+    .kbd-dots {
+      display: grid;
+      grid-template-columns: repeat(10, 14px);
+      gap: 5px;
+      opacity: 0.35;
+    }
+    .kbd-dots i {
+      display: block;
+      height: 6px;
+      border-radius: 2px;
+      background: #D4D4D8;
+    }
     .hw-btn {
-      width: 38px;
+      width: 36px;
       border-radius: 10px;
       background: #222428;
       border: 1px solid #5A5E64;
       color: #D4D4D8;
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 700;
       padding: 10px 4px;
       display: flex;
@@ -228,6 +287,27 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
       text-transform: lowercase;
       color: #9CA3AF;
       user-select: none;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .seg-btn.active {
+      background: #FAFAFA;
+      color: #09090B;
     }
     .loading-pill {
       position: absolute;
@@ -500,12 +580,16 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
         <h1>Kindle 3 TRMNL Studio</h1>
         <span id="modeTag" class="tag"></span>
         <span id="cycleTag" class="tag"></span>
-        <span class="tag">800×600 · 16-Gray</span>
+        <span id="sizeTag" class="tag">600×800 · Portrait</span>
       </div>
       <div class="toolbar">
+        <div class="seg-group" title="Quick switch between Portrait (wall) and Landscape layouts">
+          <button type="button" class="seg-btn" id="quickPortraitBtn">▯ Portrait</button>
+          <button type="button" class="seg-btn" id="quickLandscapeBtn">▭ Landscape</button>
+        </div>
         <select id="viewMode" style="width:auto;padding:7px 10px;">
-          <option value="eink">E-Ink 16-Gray PNG (800×600)</option>
-          <option value="kindle">Raw Kindle PNG (600×800 Rotated)</option>
+          <option value="eink" id="optEink">E-Ink 16-Gray PNG</option>
+          <option value="kindle">Raw Kindle PNG (600×800)</option>
           <option value="html">Live HTML Source</option>
         </select>
         <button id="refreshBtn" title="Force live re-render (R)">↻ Force Sync</button>
@@ -519,19 +603,29 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
           <div id="screenTabs" class="toolbar"></div>
         </div>
 
-        <div class="kindle-bezel">
-          <div class="eink-recess">
-            <div class="eink-viewport">
-              <div id="loading" class="loading-pill">Rendering e-ink PNG…</div>
-              <div id="previewErr" class="loading-pill" style="background:#7F1D1D;left:12px;right:12px;text-align:center;"></div>
-              <img id="pngView" alt="Kindle e-ink preview" />
-              <iframe id="htmlView" sandbox="" style="display:none;"></iframe>
+        <div id="kindleBezel" class="kindle-bezel is-portrait">
+          <div class="kindle-stage-row">
+            <div class="eink-recess">
+              <div class="eink-viewport">
+                <div id="loading" class="loading-pill">Rendering e-ink PNG…</div>
+                <div id="previewErr" class="loading-pill" style="background:#7F1D1D;left:12px;right:12px;text-align:center;"></div>
+                <img id="pngView" alt="Kindle e-ink preview" />
+                <iframe id="htmlView" sandbox="" style="display:none;"></iframe>
+              </div>
+            </div>
+            <div class="kindle-side-strip">
+              <button class="hw-btn short" id="prevBtn" title="Previous screen (←)">▲<br/>PREV</button>
+              <span class="kindle-brand landscape-only">kindle</span>
+              <button class="hw-btn tall" id="nextBtn" title="Next screen (→)">NEXT<br/>▼</button>
             </div>
           </div>
-          <div class="kindle-side-strip">
-            <button class="hw-btn short" id="prevBtn" title="Previous screen (←)">▲<br/>PREV</button>
-            <span class="kindle-brand">kindle</span>
-            <button class="hw-btn tall" id="nextBtn" title="Next screen (→)">NEXT<br/>▼</button>
+          <div class="kindle-chin">
+            <span>kindle</span>
+            <div class="kbd-dots" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <span style="letter-spacing:0.06em;font-size:10.5px;">C · W · O · R</span>
           </div>
         </div>
 
@@ -574,11 +668,12 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
 
             <div class="field-row">
               <div class="field">
-                <label class="lbl">Kindle Orientation</label>
+                <label class="lbl">Kindle Mounting &amp; Orientation</label>
                 <select id="rotationSelect">
-                  <option value="90">Keyboard Right (90°)</option>
-                  <option value="270">Keyboard Left (270°)</option>
-                  <option value="0">Unrotated (0°)</option>
+                  <option value="portrait:0">Portrait — Upright on Wall (600×800)</option>
+                  <option value="landscape:90">Landscape — Keyboard Right (800×600)</option>
+                  <option value="landscape:270">Landscape — Keyboard Left (800×600)</option>
+                  <option value="portrait:180">Portrait — Upside-Down (600×800, 180°)</option>
                 </select>
               </div>
               <div class="field">
@@ -795,7 +890,15 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
     const rotLabelEl = document.getElementById('rotLabel');
     const modeTagEl = document.getElementById('modeTag');
     const cycleTagEl = document.getElementById('cycleTag');
+    const sizeTagEl = document.getElementById('sizeTag');
+    const bezelEl = document.getElementById('kindleBezel');
+    const quickPortraitBtn = document.getElementById('quickPortraitBtn');
+    const quickLandscapeBtn = document.getElementById('quickLandscapeBtn');
     const saveMsgEl = document.getElementById('saveMsg');
+
+    function isPortraitConfig() {
+      return CONFIG.display?.orientation === 'portrait' || Number(CONFIG.display?.height) > Number(CONFIG.display?.width);
+    }
 
     // --- Tab switching ---
     document.querySelectorAll('.panel-tab').forEach((btn) => {
@@ -808,11 +911,19 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
     });
 
     function updateHeaderBadges() {
+      const portrait = isPortraitConfig();
       modeTagEl.textContent = CONFIG.demoMode ? 'Demo Mode' : 'Live Data';
       modeTagEl.className = 'tag' + (CONFIG.demoMode ? '' : ' live');
       const cm = Number(CONFIG.display?.cycleMinutes || 0);
       cycleTagEl.textContent = cm > 0 ? ('Auto-Cycle · ' + cm + 'm') : 'Manual Switch';
-      rotLabelEl.textContent = (CONFIG.display?.kindleRotation ?? 90) + '°';
+      sizeTagEl.textContent = portrait ? '600×800 · Portrait' : '800×600 · Landscape';
+      rotLabelEl.textContent = (CONFIG.display?.kindleRotation ?? 0) + '°';
+      bezelEl.className = 'kindle-bezel ' + (portrait ? 'is-portrait' : 'is-landscape');
+      quickPortraitBtn.classList.toggle('active', portrait);
+      quickLandscapeBtn.classList.toggle('active', !portrait);
+      document.getElementById('optEink').textContent = portrait
+        ? 'E-Ink 16-Gray PNG (600×800)'
+        : 'E-Ink 16-Gray PNG (800×600)';
     }
 
     // --- Preview rendering ---
@@ -990,7 +1101,9 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
 
       const cm = Number(CONFIG.display?.cycleMinutes || 0);
       ensureOption(document.getElementById('cycleModeSelect'), cm, 'Auto-Cycle every ' + cm + ' minutes');
-      ensureOption(document.getElementById('rotationSelect'), CONFIG.display?.kindleRotation ?? 90, (CONFIG.display?.kindleRotation ?? 90) + '°');
+      const ori = isPortraitConfig() ? 'portrait' : 'landscape';
+      const rot = Number(CONFIG.display?.kindleRotation ?? (ori === 'portrait' ? 0 : 90));
+      ensureOption(document.getElementById('rotationSelect'), ori + ':' + rot, ori + ' (' + rot + '°)');
       document.getElementById('timeFormatSelect').value = CONFIG.display?.timeFormat || '24h';
       const rm = Number(CONFIG.server?.refreshMinutes || 10);
       ensureOption(document.getElementById('refreshSelect'), rm, 'Every ' + rm + ' minutes');
@@ -1204,14 +1317,19 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
         return;
       }
 
+      const rotSpec = String(document.getElementById('rotationSelect').value || 'portrait:0').split(':');
+      const selectedOrientation = rotSpec[0] === 'landscape' ? 'landscape' : 'portrait';
+      const selectedRotation = Number(rotSpec[1] ?? (selectedOrientation === 'portrait' ? 0 : 90));
+
       const activeIdBefore = SCREENS[currentIdx]?.id;
       const payload = {
         server: {
           refreshMinutes: Number(document.getElementById('refreshSelect').value),
         },
         display: {
+          orientation: selectedOrientation,
           cycleMinutes: Number(document.getElementById('cycleModeSelect').value),
-          kindleRotation: Number(document.getElementById('rotationSelect').value),
+          kindleRotation: selectedRotation,
           timeFormat: document.getElementById('timeFormatSelect').value,
         },
         screens: enabledScreens,
@@ -1294,6 +1412,37 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
       btn.textContent = copied ? 'Copied!' : 'Selected — Press ⌘C/Ctrl+C';
       setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
     };
+
+    // --- Quick Portrait / Landscape toggle in top header ---
+    async function quickSwitchOrientation(orientation, kindleRotation) {
+      quickPortraitBtn.disabled = true;
+      quickLandscapeBtn.disabled = true;
+      saveMsgEl.className = 'save-msg';
+      saveMsgEl.textContent = 'Switching to ' + orientation + '…';
+      try {
+        const res = await fetch('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ display: { orientation, kindleRotation } }),
+        });
+        const data = await safeJson(res);
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Switch failed');
+        CONFIG = data.config;
+        SCREENS = data.screens;
+        populateForm();
+        loadScreen(true);
+        saveMsgEl.className = 'save-msg ok';
+        saveMsgEl.textContent = 'Switched to ' + orientation + '!';
+      } catch (err) {
+        saveMsgEl.className = 'save-msg err';
+        saveMsgEl.textContent = err.message;
+      } finally {
+        quickPortraitBtn.disabled = false;
+        quickLandscapeBtn.disabled = false;
+      }
+    }
+    quickPortraitBtn.onclick = () => quickSwitchOrientation('portrait', 0);
+    quickLandscapeBtn.onclick = () => quickSwitchOrientation('landscape', 90);
 
     // --- Hardware preview navigation ---
     document.getElementById('prevBtn').onclick = () => {

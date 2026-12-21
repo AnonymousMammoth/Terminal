@@ -5,7 +5,8 @@ Turn an old **Kindle 3 Keyboard** (3rd Generation) into a crisp, TRMNL-styled e-
 ## Features
 
 - **NAS Web Studio & Live Settings UI (`http://<your-nas-ip>:8080`)**: Preview every screen inside a simulated Kindle 3 bezel, search your city for weather, connect & pick your iCloud calendars, add `.ics` feeds, reorder screens, and switch between **Manual Button Switching** and **Auto-Cycle** right from your browser—no manual JSON editing needed.
-- **Authentic TRMNL E-Ink Aesthetic**: High-contrast 800×600 landscape screens rendered by headless Chromium and converted to strict **600×800 8-bit grayscale (Color-Type-0, non-interlaced)** PNGs ready for Kindle 3's built-in `eips -g`.
+- **Portrait & Landscape Modes**: Bespoke **Portrait (`600×800`)** wall-mount layouts and **Landscape (`800×600`)** desk-stand layouts for every screen—switchable in one click from the NAS Web Studio, with automatic D-pad orientation mapping on the Kindle.
+- **Authentic TRMNL E-Ink Aesthetic**: High-contrast screens rendered by headless Chromium and converted to strict **600×800 8-bit grayscale (Color-Type-0, non-interlaced)** PNGs ready for Kindle 3's built-in `eips -g`.
 - **Flexible Switching (Manual or Auto-Cycle)**:
   - **Manual mode (default)**: Stays on whichever screen you choose and flips instantly (<0.5s from local cache) when you press the Kindle's physical page-turn buttons, D-pad, or hotkeys (`C`, `W`, `O`).
   - **Auto-Cycle mode (optional)**: Toggleable in the NAS Web UI (rotate every 2, 5, 10, 15, or 30 minutes)—and physical buttons still work anytime (press `A` on the Kindle to pause/resume cycling).
@@ -61,7 +62,7 @@ Open **http://`<your-nas-ip>`:8080** in your browser:
 2. **Calendar tab**:
    - Create an Apple App-Specific Password at [account.apple.com](https://account.apple.com) → **Sign-In & Security** → **App-Specific Passwords**.
    - Enter your Apple ID email + App-Specific Password and click **Test iCloud & Load Calendars** to pick which calendars to display (or add public `webcal://`/`.ics` feeds).
-3. **Display tab**: Choose **Manual** or **Auto-Cycle (every N min)**, enable/reorder screens (e.g. just `Calendar` + `Weather`, or include `Daily Overview`), pick orientation (`90°` keyboard right / `270°` keyboard left), and turn off **Demo Mode** if enabled.
+3. **Display tab**: Choose **Portrait (`600×800`, upright wall mount)** or **Landscape (`800×600`, keyboard left or right)**, pick **Manual** or **Auto-Cycle (every N min)**, enable/reorder screens (e.g. just `Calendar` + `Weather`, or include `Daily Overview`), and turn off **Demo Mode** if enabled.
 4. Click **Save & Refresh** — your settings are written to `data/config.json` on your NAS (which is `.gitignore`d and never committed to Git) and synced automatically to your Kindle 3.
 
 > **Security note:**

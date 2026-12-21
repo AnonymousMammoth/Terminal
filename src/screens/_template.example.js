@@ -43,6 +43,8 @@ export default {
       subtitle: 'Template',
       icon: 'overview',
       bodyHtml,
+      width: cfg.display.width,
+      height: cfg.display.height,
       screenIndex,
       totalScreens,
       updatedLabel: formatTime(now, tz, tf),

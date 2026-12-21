@@ -160,39 +160,48 @@ async function testPngPipeline() {
   console.log('✓ PNG Color-Type-0 encode/decode + crop + 90° CW rotation passed');
 }
 
-function assertBottomBarIntact(pngBuf, screenId) {
+function assertBottomBarIntact(pngBuf, screenId, expectedW = 800, expectedH = 600) {
   const { width, height, gray } = decodePngToGrayscale(pngBuf);
-  assert.equal(width, 800);
-  assert.equal(height, 600);
+  assert.equal(width, expectedW);
+  assert.equal(height, expectedH);
 
-  // 1. Check .trmnl-bar 2px black border-top at y=554..555 across x=50..750
+  const barTopY = expectedH - 46;
+
+  // 1. Check .trmnl-bar 2px black border-top across center span
+  const spanStart = 40;
+  const spanEnd = expectedW - 40;
   let blackOnDivider = 0;
-  for (let x = 50; x < 750; x++) {
-    if (gray[554 * width + x] === 0 && gray[555 * width + x] === 0) blackOnDivider++;
+  for (let x = spanStart; x < spanEnd; x++) {
+    if (gray[barTopY * width + x] === 0 && gray[(barTopY + 1) * width + x] === 0) blackOnDivider++;
   }
+  const spanLen = spanEnd - spanStart;
   assert.ok(
-    blackOnDivider >= 690,
-    `${screenId}: TRMNL bottom bar top divider missing at y=554..555 (found ${blackOnDivider}/700 black px)`
+    blackOnDivider >= spanLen - 10,
+    `${screenId} (${expectedW}x${expectedH}): TRMNL bottom bar divider missing at y=${barTopY} (found ${blackOnDivider}/${spanLen} black px)`
   );
 
-  // 2. Check .bar-badge solid black icon box around x=26..44, y=566..586
+  // 2. Check .bar-badge solid black icon box
   let darkBadgePixels = 0;
-  for (let y = 566; y < 587; y++) {
-    for (let x = 25; x < 45; x++) {
+  for (let y = barTopY + 12; y < barTopY + 33; y++) {
+    for (let x = 22; x < 44; x++) {
       if (gray[y * width + x] < 64) darkBadgePixels++;
     }
   }
   assert.ok(
-    darkBadgePixels >= 150,
-    `${screenId}: bottom bar badge clipped or missing (only ${darkBadgePixels} dark px)`
+    darkBadgePixels >= 140,
+    `${screenId} (${expectedW}x${expectedH}): bottom bar badge clipped or missing (only ${darkBadgePixels} dark px)`
   );
 
-  // 3. Check bottom row y=599 is clean white (no wrapped top-of-page border!)
+  // 3. Check bottom row y=expectedH-1 is clean white (no wrapped top-of-page border!)
   let nonWhiteBottom = 0;
   for (let x = 0; x < width; x++) {
-    if (gray[599 * width + x] < 240) nonWhiteBottom++;
+    if (gray[(expectedH - 1) * width + x] < 240) nonWhiteBottom++;
   }
-  assert.equal(nonWhiteBottom, 0, `${screenId}: bottom row y=599 has ${nonWhiteBottom} non-white pixels (possible clipping/wrap)`);
+  assert.equal(
+    nonWhiteBottom,
+    0,
+    `${screenId} (${expectedW}x${expectedH}): bottom row has ${nonWhiteBottom} non-white pixels (possible clipping/wrap)`
+  );
 }
 
 async function invokeServer(server, reqPath, { method = 'GET', body = undefined, headers: extraHeaders = {} } = {}) {
@@ -326,47 +335,78 @@ async function testSettingsApi(server) {
 
 async function testServerAndRenders() {
   process.env.DEMO_MODE = 'true';
+  // Isolate render tests from any user-created data/config.json
+  const prevCfgPath = process.env.CONFIG_PATH;
+  process.env.CONFIG_PATH = path.resolve(__dirname, '../config.example.json');
   const server = createServer();
 
-  const health = await invokeServer(server, '/health');
-  assert.equal(health.status, 200);
-  assert.equal(health.body.toString('utf8').trim(), 'ok');
+  try {
+    const health = await invokeServer(server, '/health');
+    assert.equal(health.status, 200);
+    assert.equal(health.body.toString('utf8').trim(), 'ok');
 
-  const screensRes = await invokeServer(server, '/api/screens.txt');
-  assert.equal(screensRes.status, 200);
-  const ids = screensRes.body.toString('utf8').trim().split('\n');
-  assert.deepEqual(ids, ['overview', 'calendar', 'weather']);
+    const screensRes = await invokeServer(server, '/api/screens.txt');
+    assert.equal(screensRes.status, 200);
+    const ids = screensRes.body.toString('utf8').trim().split('\n');
+    assert.deepEqual(ids, ['overview', 'calendar', 'weather']);
 
-  for (const id of ids) {
-    const prevRes = await invokeServer(server, `/preview/${id}.png?battery=92&charging=1`);
-    assert.equal(prevRes.status, 200);
-    const prevBuf = prevRes.body;
-    const prevHdr = readPngHeader(prevBuf);
-    assert.deepEqual(prevHdr, { width: 800, height: 600, bitDepth: 8, colorType: 0, interlace: 0 });
-    assertBottomBarIntact(prevBuf, id);
-    fs.writeFileSync(path.join(OUT_DIR, `preview-${id}.png`), prevBuf);
+    // 1. Test Portrait mode (600x800, rotation=0)
+    for (const id of ids) {
+      const prevRes = await invokeServer(server, `/preview/${id}.png?battery=92&charging=1`);
+      assert.equal(prevRes.status, 200);
+      const prevBuf = prevRes.body;
+      const prevHdr = readPngHeader(prevBuf);
+      assert.deepEqual(prevHdr, { width: 600, height: 800, bitDepth: 8, colorType: 0, interlace: 0 });
+      assertBottomBarIntact(prevBuf, `${id}-portrait`, 600, 800);
+      fs.writeFileSync(path.join(OUT_DIR, `portrait-${id}.png`), prevBuf);
 
-    const kRes = await invokeServer(server, `/screen/${id}.png?battery=92&charging=1`);
-    assert.equal(kRes.status, 200);
-    const kBuf = kRes.body;
-    const kHdr = readPngHeader(kBuf);
-    assert.deepEqual(kHdr, { width: 600, height: 800, bitDepth: 8, colorType: 0, interlace: 0 });
-    fs.writeFileSync(path.join(OUT_DIR, `kindle-${id}.png`), kBuf);
+      const kRes = await invokeServer(server, `/screen/${id}.png?battery=92&charging=1`);
+      assert.equal(kRes.status, 200);
+      const kBuf = kRes.body;
+      assert.deepEqual(readPngHeader(kBuf), { width: 600, height: 800, bitDepth: 8, colorType: 0, interlace: 0 });
 
-    const shaRes = await invokeServer(server, `/screen/${id}.sha?battery=92&charging=1`);
-    assert.equal(shaRes.status, 200);
-    const sha = shaRes.body.toString('utf8').trim();
-    assert.match(sha, /^[0-9a-f]{16}$/);
+      const shaRes = await invokeServer(server, `/screen/${id}.sha?battery=92&charging=1`);
+      assert.equal(shaRes.status, 200);
+      const sha = shaRes.body.toString('utf8').trim();
+      assert.match(sha, /^[0-9a-f]{16}$/);
 
-    console.log(`✓ Rendered ${id}: preview=${prevBuf.length}B (800x600, bottom bar verified) kindle=${kBuf.length}B (600x800 gray8) sha=${sha}`);
+      console.log(`✓ Rendered PORTRAIT ${id}: ${prevBuf.length}B (600x800 gray8, bottom bar verified) sha=${sha}`);
+    }
+
+    // 2. Test Landscape mode (800x600 preview -> 600x800 rotated Kindle PNG)
+    process.env.DISPLAY_ORIENTATION = 'landscape';
+    process.env.KINDLE_ROTATION = '90';
+    try {
+      for (const id of ids) {
+        const prevRes = await invokeServer(server, `/preview/${id}.png?battery=92&charging=1`);
+        assert.equal(prevRes.status, 200);
+        const prevBuf = prevRes.body;
+        assert.deepEqual(readPngHeader(prevBuf), { width: 800, height: 600, bitDepth: 8, colorType: 0, interlace: 0 });
+        assertBottomBarIntact(prevBuf, `${id}-landscape`, 800, 600);
+        fs.writeFileSync(path.join(OUT_DIR, `preview-${id}.png`), prevBuf);
+
+        const kRes = await invokeServer(server, `/screen/${id}.png?battery=92&charging=1`);
+        assert.equal(kRes.status, 200);
+        assert.deepEqual(readPngHeader(kRes.body), { width: 600, height: 800, bitDepth: 8, colorType: 0, interlace: 0 });
+        fs.writeFileSync(path.join(OUT_DIR, `kindle-${id}.png`), kRes.body);
+
+        console.log(`✓ Rendered LANDSCAPE ${id}: preview=${prevBuf.length}B (800x600, bottom bar verified) kindle=${kRes.body.length}B (600x800)`);
+      }
+    } finally {
+      delete process.env.DISPLAY_ORIENTATION;
+      delete process.env.KINDLE_ROTATION;
+    }
+
+    const studioRes = await invokeServer(server, '/');
+    assert.equal(studioRes.status, 200);
+    assert.ok(studioRes.body.toString('utf8').includes('Kindle 3 TRMNL Studio'));
+    console.log('✓ Interactive Preview Studio HTML served cleanly');
+
+    await testSettingsApi(server);
+  } finally {
+    if (prevCfgPath === undefined) delete process.env.CONFIG_PATH;
+    else process.env.CONFIG_PATH = prevCfgPath;
   }
-
-  const studioRes = await invokeServer(server, '/');
-  assert.equal(studioRes.status, 200);
-  assert.ok(studioRes.body.toString('utf8').includes('Kindle 3 TRMNL Studio'));
-  console.log('✓ Interactive Preview Studio HTML served cleanly');
-
-  await testSettingsApi(server);
 }
 
 await testCaldavXmlHelpers();
