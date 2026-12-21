@@ -135,6 +135,7 @@ function configFingerprint(cfg, screens) {
       w: { lat: cfg.weather.latitude, lon: cfg.weather.longitude, u: cfg.weather.units, loc: cfg.weather.locationName },
       c: {
         days: cfg.calendar.daysAhead,
+        ukBh: Boolean(cfg.calendar.ukBankHolidays),
         icloud: cfg.calendar.icloud?.enabled,
         appleId: cfg.calendar.icloud?.appleId,
         inc: cfg.calendar.icloud?.includeCalendars,

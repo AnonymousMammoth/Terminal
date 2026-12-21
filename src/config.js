@@ -37,6 +37,7 @@ const DEFAULTS = {
   calendar: {
     cacheMinutes: 5,
     daysAhead: 10,
+    ukBankHolidays: false,
     icloud: {
       enabled: false,
       appleId: '',
@@ -313,6 +314,7 @@ export function sanitizeConfigForClient(cfg) {
     calendar: {
       cacheMinutes: cfg.calendar.cacheMinutes,
       daysAhead: cfg.calendar.daysAhead,
+      ukBankHolidays: Boolean(cfg.calendar.ukBankHolidays),
       icloud: {
         enabled: Boolean(cfg.calendar.icloud?.enabled),
         appleId: cfg.calendar.icloud?.appleId || '',
@@ -484,6 +486,9 @@ export function saveConfigUpdate(payload, validScreenIds = ['overview', 'calenda
         const da = Math.round(parseStrictNumber(payload.calendar.daysAhead, 'Days ahead'));
         if (da < 1 || da > 31) fail('Days ahead must be between 1 and 31');
         next.calendar.daysAhead = da;
+      }
+      if (payload.calendar.ukBankHolidays !== undefined) {
+        next.calendar.ukBankHolidays = Boolean(payload.calendar.ukBankHolidays);
       }
       if (payload.calendar.icloud && typeof payload.calendar.icloud === 'object') {
         const ic = payload.calendar.icloud;

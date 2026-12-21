@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { decodeXmlEntities, extractTagContent, extractTagRaw, unwrapXmlText } from '../src/lib/icloud-caldav.js';
 import { normalizeTz, parseIcsEvents } from '../src/lib/ics-parser.js';
 import { convertForKindle, decodePngToGrayscale, encodeGrayscalePng } from '../src/lib/png-eink.js';
+import { getUkBankHolidays } from '../src/lib/uk-bank-holidays.js';
 import { createServer } from '../src/server.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -265,12 +266,13 @@ async function testSettingsApi(server) {
         display: { cycleMinutes: 5, kindleRotation: 270, timeFormat: '12h', timezone: 'Europe/London' },
         screens: ['calendar', 'weather'],
         weather: { locationName: 'Bristol', latitude: 51.4545, longitude: -2.5879, units: 'metric' },
-        calendar: { icloud: { enabled: true, appleId: 'test@icloud.com', appPassword: 'abcd-efgh-ijkl-mnop' } },
+        calendar: { ukBankHolidays: true, icloud: { enabled: true, appleId: 'test@icloud.com', appPassword: 'abcd-efgh-ijkl-mnop' } },
       },
     });
     assert.equal(saveRes.status, 200);
     const saved = JSON.parse(saveRes.body.toString('utf8'));
     assert.equal(saved.ok, true);
+    assert.equal(saved.config.calendar.ukBankHolidays, true);
     // Secret password must NEVER be echoed back in plaintext
     assert.equal(saved.config.calendar.icloud.appPassword, '');
     assert.equal(saved.config.calendar.icloud.hasAppPassword, true);
@@ -452,8 +454,32 @@ async function testServerAndRenders() {
   }
 }
 
+async function testUkBankHolidays() {
+  const bh2027 = await getUkBankHolidays({
+    timezone: 'Europe/London',
+    windowStart: new Date('2027-01-01T00:00:00Z'),
+    windowEnd: new Date('2028-01-01T00:00:00Z'),
+    allowRemote: false,
+  });
+  assert.equal(bh2027.length, 8, `Expected 8 England bank holidays in 2027, got ${bh2027.length}`);
+  const uids = bh2027.map((e) => e.uid);
+  assert.deepEqual(uids, [
+    'uk-bh-2027-01-01',
+    'uk-bh-2027-03-26',
+    'uk-bh-2027-03-29',
+    'uk-bh-2027-05-03',
+    'uk-bh-2027-05-31',
+    'uk-bh-2027-08-30',
+    'uk-bh-2027-12-27',
+    'uk-bh-2027-12-28',
+  ]);
+  assert.ok(bh2027.every((e) => e.allDay === true && e.calendar === 'Bank Holiday'));
+  console.log('✓ England & Wales 2027 bank holidays (all 8 dates + substitute days) passed');
+}
+
 await testCaldavXmlHelpers();
 await testIcsParser();
+await testUkBankHolidays();
 await testPngPipeline();
 await testServerAndRenders();
 console.log('\nAll tests & pixel assertions passed!');

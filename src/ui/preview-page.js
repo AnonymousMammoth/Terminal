@@ -800,9 +800,18 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
                   <option value="10">10 days</option>
                   <option value="14">14 days</option>
                   <option value="21">21 days</option>
+                  <option value="30">30 days</option>
                 </select>
               </div>
             </div>
+
+            <label class="toggle-row">
+              <div>
+                <strong>England Bank Holidays (2026–2027+)</strong>
+                <span>Include official GOV.UK England &amp; Wales bank holidays (with substitute days)</span>
+              </div>
+              <input type="checkbox" id="ukBankHolidaysCheck" />
+            </label>
 
             <div class="field">
               <label class="lbl">
@@ -1154,6 +1163,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
       document.getElementById('calIncludeInput').value = (CONFIG.calendar?.icloud?.includeCalendars || []).join(', ');
       const da = Number(CONFIG.calendar?.daysAhead || 10);
       ensureOption(document.getElementById('calDaysAhead'), da, da + ' days');
+      document.getElementById('ukBankHolidaysCheck').checked = Boolean(CONFIG.calendar?.ukBankHolidays);
 
       feedsState = (CONFIG.calendar?.icsFeeds || []).map((f) => ({ ...f }));
       renderFeedsList();
@@ -1344,6 +1354,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
         },
         calendar: {
           daysAhead: Number(document.getElementById('calDaysAhead').value),
+          ukBankHolidays: document.getElementById('ukBankHolidaysCheck').checked,
           icloud: {
             includeCalendars: document.getElementById('calIncludeInput').value
               .split(',').map((s) => s.trim()).filter(Boolean),

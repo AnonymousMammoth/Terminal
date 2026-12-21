@@ -11,6 +11,7 @@
 import crypto from 'node:crypto';
 import { validateFeedUrl } from '../config.js';
 import { parseIcsEvents, zonedWallTimeToUtc } from './ics-parser.js';
+import { getUkBankHolidays } from './uk-bank-holidays.js';
 
 const ICLOUD_CALDAV_ROOT = 'https://caldav.icloud.com/';
 
@@ -548,26 +549,43 @@ export async function getCalendarData(cfg, { force = false } = {}) {
   const timezone = cfg.display.timezone;
   const cacheMs = (cfg.calendar.cacheMinutes || 5) * 60_000;
   const now = Date.now();
+  const daysAhead = cfg.calendar.daysAhead || 10;
+  const windowStart = new Date(now - 24 * 3600_000);
+  const windowEnd = new Date(now + daysAhead * 24 * 3600_000);
 
   const hasIcloud = Boolean(cfg.calendar.icloud?.enabled && cfg.calendar.icloud.appleId && cfg.calendar.icloud.appPassword);
   const activeFeeds = (cfg.calendar.icsFeeds || []).filter((f) => f.enabled && f.url);
+  const includeUkHolidays = Boolean(cfg.calendar.ukBankHolidays);
 
-  if (cfg.demoMode || (!hasIcloud && activeFeeds.length === 0)) {
-    return buildDemoCalendarData(timezone);
+  if (cfg.demoMode || (!hasIcloud && activeFeeds.length === 0 && !includeUkHolidays)) {
+    const demo = buildDemoCalendarData(timezone);
+    if (includeUkHolidays) {
+      const holidays = await getUkBankHolidays({ timezone, windowStart, windowEnd, allowRemote: !cfg.demoMode });
+      demo.events = [...demo.events, ...holidays].sort((a, b) => {
+        const diff = a.start.getTime() - b.start.getTime();
+        if (diff !== 0) return diff;
+        if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
+        return a.title.localeCompare(b.title);
+      });
+      if (!demo.calendars.includes('Bank Holiday')) demo.calendars.push('Bank Holiday');
+    }
+    return demo;
   }
 
   const cacheKey = crypto
     .createHash('sha256')
-    .update(JSON.stringify({ tz: timezone, days: cfg.calendar.daysAhead, icloud: cfg.calendar.icloud, feeds: activeFeeds }))
+    .update(JSON.stringify({
+      tz: timezone,
+      days: daysAhead,
+      ukBankHolidays: includeUkHolidays,
+      icloud: cfg.calendar.icloud,
+      feeds: activeFeeds,
+    }))
     .digest('hex');
 
   if (!force && cache.data && cache.key === cacheKey && now - cache.fetchedAt < cacheMs) {
     return cache.data;
   }
-
-  const daysAhead = cfg.calendar.daysAhead || 10;
-  const windowStart = new Date(now - 24 * 3600_000);
-  const windowEnd = new Date(now + daysAhead * 24 * 3600_000);
 
   const allEvents = [];
   const calendarNames = [];
@@ -595,6 +613,16 @@ export async function getCalendarData(cfg, { force = false } = {}) {
     }
   }
 
+  if (includeUkHolidays) {
+    try {
+      const holidays = await getUkBankHolidays({ timezone, windowStart, windowEnd });
+      allEvents.push(...holidays);
+      calendarNames.push('Bank Holiday');
+    } catch (err) {
+      console.error('[calendar] UK Bank Holidays error:', err.message);
+    }
+  }
+
   // If all live sources failed and we have stale cached data for the same config, keep showing stale data
   if (allEvents.length === 0 && errors.length > 0 && cache.data && cache.key === cacheKey) {
     return { ...cache.data, status: 'cached', warning: errors[0] };
@@ -604,7 +632,8 @@ export async function getCalendarData(cfg, { force = false } = {}) {
   const seen = new Set();
   const deduped = [];
   for (const ev of allEvents) {
-    const key = `${ev.title}|${ev.start.getTime()}|${ev.allDay}`;
+    const normTitle = ev.title.toLowerCase().replace(/[’']/g, "'").trim();
+    const key = `${normTitle}|${ev.start.getTime()}|${ev.allDay}`;
     if (!seen.has(key)) {
       seen.add(key);
       deduped.push(ev);
@@ -618,7 +647,7 @@ export async function getCalendarData(cfg, { force = false } = {}) {
   });
 
   const data = {
-    source: hasIcloud ? 'iCloud Calendar' : 'ICS Feeds',
+    source: hasIcloud ? 'iCloud Calendar' : activeFeeds.length > 0 ? 'ICS Feeds' : 'England Bank Holidays',
     isDemo: false,
     status: errors.length > 0 && deduped.length === 0 ? 'error' : errors.length > 0 ? 'partial' : 'ok',
     calendars: [...new Set(calendarNames)],

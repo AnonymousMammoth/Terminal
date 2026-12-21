@@ -30,6 +30,7 @@
   "calendar": {
     "cacheMinutes": 5,
     "daysAhead": 10,
+    "ukBankHolidays": false,
     "icloud": {
       "enabled": false,
       "appleId": "",
