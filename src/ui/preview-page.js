@@ -1161,14 +1161,22 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
         ? 'Controlled by DEMO_MODE env var (run "npm start" instead of "npm run dev" to toggle here).'
         : 'Show realistic sample calendar & weather until you connect your real accounts';
 
-      document.getElementById('wxLocationName').value = CONFIG.weather?.locationName || '';
-      document.getElementById('wxLat').value = CONFIG.weather?.latitude ?? '';
-      document.getElementById('wxLon').value = CONFIG.weather?.longitude ?? '';
+      const wxLocInp = document.getElementById('wxLocationName');
+      const wxLatInp = document.getElementById('wxLat');
+      const wxLonInp = document.getElementById('wxLon');
+      const wxUnitsSel = document.getElementById('wxUnits');
+      wxLocInp.value = CONFIG.weather?.locationName || '';
+      wxLatInp.value = CONFIG.weather?.latitude ?? '';
+      wxLonInp.value = CONFIG.weather?.longitude ?? '';
+      wxLocInp.disabled = Boolean(envOv.weatherLocation);
+      wxLatInp.disabled = Boolean(envOv.weatherLat);
+      wxLonInp.disabled = Boolean(envOv.weatherLon);
+      wxUnitsSel.value = CONFIG.weather?.units || 'metric';
+      wxUnitsSel.disabled = Boolean(envOv.weatherUnits);
       const tzInput = document.getElementById('wxTimezone');
       tzInput.value = CONFIG.display?.timezone || '';
       tzInput.disabled = Boolean(envOv.timezone);
       tzInput.title = envOv.timezone ? 'Overridden by DISPLAY_TIMEZONE env var' : '';
-      document.getElementById('wxUnits').value = CONFIG.weather?.units || 'metric';
 
       const icEnabled = document.getElementById('icloudEnabled');
       const icAppleId = document.getElementById('icloudAppleId');
@@ -1178,18 +1186,19 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
       pwInput.value = '';
       clearPasswordRequested = false;
 
-      icEnabled.disabled = Boolean(envOv.icloud);
-      icAppleId.disabled = Boolean(envOv.icloud);
-      pwInput.disabled = Boolean(envOv.icloud);
+      icEnabled.disabled = Boolean(envOv.icloudEnabled);
+      icAppleId.disabled = Boolean(envOv.icloudAppleId);
+      pwInput.disabled = Boolean(envOv.icloudAppPassword);
+      icAppleId.placeholder = envOv.icloudAppleId ? 'Managed by Docker ICLOUD_APPLE_ID' : 'you@icloud.com';
 
       const hasPw = Boolean(CONFIG.calendar?.icloud?.hasAppPassword);
-      pwInput.placeholder = envOv.icloud
-        ? 'Managed by Docker env vars'
+      pwInput.placeholder = envOv.icloudAppPassword
+        ? 'Managed by Docker ICLOUD_APP_PASSWORD'
         : hasPw
           ? '•••••••• (saved — leave blank to keep)'
           : 'xxxx-xxxx-xxxx-xxxx';
       document.getElementById('pwSavedBadge').style.display = hasPw ? 'inline' : 'none';
-      document.getElementById('clearPwBtn').style.display = (hasPw && !envOv.icloud) ? 'inline-block' : 'none';
+      document.getElementById('clearPwBtn').style.display = (hasPw && !envOv.icloudAppPassword) ? 'inline-block' : 'none';
 
       document.getElementById('calIncludeInput').value = (CONFIG.calendar?.icloud?.includeCalendars || []).join(', ');
       const da = Number(CONFIG.calendar?.daysAhead || 10);
@@ -1361,7 +1370,9 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
       const icAppleId = document.getElementById('icloudAppleId').value.trim();
       const icPw = document.getElementById('icloudPassword').value.trim();
       const hasExistingPw = Boolean(CONFIG.calendar?.icloud?.hasAppPassword) && !clearPasswordRequested;
-      if (!envOv.icloud && icEnabled && (!icAppleId || (!icPw && !hasExistingPw))) {
+      const hasAppleId = Boolean(icAppleId || envOv.icloudAppleId);
+      const hasPassword = Boolean(icPw || hasExistingPw || envOv.icloudAppPassword);
+      if (icEnabled && (!hasAppleId || !hasPassword)) {
         saveMsgEl.className = 'save-msg err';
         saveMsgEl.textContent = 'Enter both Apple ID and App-Specific Password to enable iCloud.';
         return;
@@ -1381,12 +1392,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
           timeFormat: document.getElementById('timeFormatSelect').value,
         },
         screens: enabledScreens,
-        weather: {
-          locationName: document.getElementById('wxLocationName').value.trim(),
-          latitude: Number(latRaw),
-          longitude: Number(lonRaw),
-          units: document.getElementById('wxUnits').value,
-        },
+        weather: {},
         calendar: {
           daysAhead: Number(document.getElementById('calDaysAhead').value),
           ukBankHolidays: document.getElementById('ukBankHolidaysCheck').checked,
@@ -1398,7 +1404,11 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
         },
       };
 
-      // Omit fields controlled by Docker env vars so saving doesn't clobber disk config
+      // Omit fields controlled by Docker env vars so saving never attempts to persist them to disk
+      if (!envOv.weatherLocation) payload.weather.locationName = document.getElementById('wxLocationName').value.trim();
+      if (!envOv.weatherLat) payload.weather.latitude = Number(latRaw);
+      if (!envOv.weatherLon) payload.weather.longitude = Number(lonRaw);
+      if (!envOv.weatherUnits) payload.weather.units = document.getElementById('wxUnits').value;
       if (!envOv.orientation) {
         payload.display.orientation = selectedOrientation;
         payload.display.kindleRotation = selectedRotation;
@@ -1409,9 +1419,9 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
       if (!envOv.demoMode) {
         payload.demoMode = document.getElementById('demoModeCheck').checked;
       }
-      if (!envOv.icloud) {
-        payload.calendar.icloud.enabled = icEnabled;
-        payload.calendar.icloud.appleId = icAppleId;
+      if (!envOv.icloudEnabled) payload.calendar.icloud.enabled = icEnabled;
+      if (!envOv.icloudAppleId) payload.calendar.icloud.appleId = icAppleId;
+      if (!envOv.icloudAppPassword) {
         payload.calendar.icloud.appPassword = icPw;
         payload.calendar.icloud.clearAppPassword = clearPasswordRequested;
       }

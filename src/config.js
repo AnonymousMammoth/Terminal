@@ -282,11 +282,46 @@ export function loadConfig() {
   return cfg;
 }
 
+function getActiveEnvOverrides() {
+  const demoRaw = (process.env.DEMO_MODE || '').trim().toLowerCase();
+  const demoMode = demoRaw === 'true' || demoRaw === '1' || demoRaw === 'false' || demoRaw === '0';
+  const timezone = Boolean(process.env.DISPLAY_TIMEZONE && process.env.DISPLAY_TIMEZONE.trim() !== '');
+  const envOri = (process.env.DISPLAY_ORIENTATION || '').trim().toLowerCase();
+  const hasOri = envOri === 'portrait' || envOri === 'landscape';
+  let hasRot = false;
+  if (process.env.KINDLE_ROTATION !== undefined && process.env.KINDLE_ROTATION.trim() !== '') {
+    const r = ((Number(process.env.KINDLE_ROTATION) % 360) + 360) % 360;
+    hasRot = [0, 90, 180, 270].includes(r);
+  }
+  const icloudAppleId = Boolean(process.env.ICLOUD_APPLE_ID?.trim());
+  const icloudAppPassword = Boolean(process.env.ICLOUD_APP_PASSWORD?.trim());
+  const icloudEnabled = icloudAppleId && icloudAppPassword;
+  const weatherLocation = Boolean(process.env.WEATHER_CITY && process.env.WEATHER_CITY.trim() !== '');
+  const weatherLat = Boolean(process.env.WEATHER_LAT && process.env.WEATHER_LAT.trim() !== '');
+  const weatherLon = Boolean(process.env.WEATHER_LON && process.env.WEATHER_LON.trim() !== '');
+  const weatherUnits = Boolean(process.env.WEATHER_UNITS && process.env.WEATHER_UNITS.trim() !== '');
+
+  return {
+    demoMode,
+    timezone,
+    orientation: hasOri || hasRot,
+    icloud: icloudAppleId || icloudAppPassword,
+    icloudAppleId,
+    icloudAppPassword,
+    icloudEnabled,
+    weatherLocation,
+    weatherLat,
+    weatherLon,
+    weatherUnits,
+  };
+}
+
 /**
  * Strip secret fields before sending config to the browser Settings UI.
  */
 export function sanitizeConfigForClient(cfg) {
   const writeCheck = checkConfigWritable();
+  const envOverrides = getActiveEnvOverrides();
   return {
     server: {
       port: cfg.server.port,
@@ -317,7 +352,8 @@ export function sanitizeConfigForClient(cfg) {
       ukBankHolidays: Boolean(cfg.calendar.ukBankHolidays),
       icloud: {
         enabled: Boolean(cfg.calendar.icloud?.enabled),
-        appleId: cfg.calendar.icloud?.appleId || '',
+        appleId: envOverrides.icloudAppleId ? '' : (cfg.calendar.icloud?.appleId || ''),
+        hasAppleIdEnv: envOverrides.icloudAppleId,
         appPassword: '', // Never expose saved password to the browser
         hasAppPassword: Boolean(cfg.calendar.icloud?.appPassword),
         includeCalendars: Array.isArray(cfg.calendar.icloud?.includeCalendars) ? cfg.calendar.icloud.includeCalendars : [],
@@ -335,12 +371,7 @@ export function sanitizeConfigForClient(cfg) {
       configPath: resolveWritableConfigPath(),
       writable: writeCheck.writable,
       writeError: writeCheck.error,
-      envOverrides: {
-        demoMode: process.env.DEMO_MODE !== undefined,
-        timezone: Boolean(process.env.DISPLAY_TIMEZONE),
-        orientation: Boolean(process.env.DISPLAY_ORIENTATION || process.env.KINDLE_ROTATION),
-        icloud: Boolean(process.env.ICLOUD_APPLE_ID || process.env.ICLOUD_APP_PASSWORD),
-      },
+      envOverrides,
     },
   };
 }
@@ -405,6 +436,8 @@ export function saveConfigUpdate(payload, validScreenIds = ['home', 'overview', 
     },
   };
 
+  const envOv = getActiveEnvOverrides();
+
   const fail = (msg) => {
     throw Object.assign(new Error(msg), { statusCode: 400 });
   };
@@ -417,21 +450,23 @@ export function saveConfigUpdate(payload, validScreenIds = ['home', 'overview', 
     }
 
     if (payload.display && typeof payload.display === 'object') {
-      if (payload.display.orientation !== undefined) {
-        const ori = String(payload.display.orientation).trim().toLowerCase();
-        if (ori !== 'portrait' && ori !== 'landscape') fail('Orientation must be "portrait" or "landscape"');
-        next.display.orientation = ori;
-      }
-      if (payload.display.kindleRotation !== undefined) {
-        const rot = parseStrictNumber(payload.display.kindleRotation, 'Rotation');
-        if (![0, 90, 180, 270].includes(rot)) fail('Rotation must be 0, 90, 180, or 270');
-        next.display.kindleRotation = rot;
-        if (payload.display.orientation === undefined) {
-          next.display.orientation = (rot === 0 || rot === 180) ? 'portrait' : 'landscape';
+      if (!envOv.orientation) {
+        if (payload.display.orientation !== undefined) {
+          const ori = String(payload.display.orientation).trim().toLowerCase();
+          if (ori !== 'portrait' && ori !== 'landscape') fail('Orientation must be "portrait" or "landscape"');
+          next.display.orientation = ori;
+        }
+        if (payload.display.kindleRotation !== undefined) {
+          const rot = parseStrictNumber(payload.display.kindleRotation, 'Rotation');
+          if (![0, 90, 180, 270].includes(rot)) fail('Rotation must be 0, 90, 180, or 270');
+          next.display.kindleRotation = rot;
+          if (payload.display.orientation === undefined) {
+            next.display.orientation = (rot === 0 || rot === 180) ? 'portrait' : 'landscape';
+          }
         }
       }
       normalizeDisplayOrientation(next.display);
-      if (payload.display.timezone !== undefined) {
+      if (!envOv.timezone && payload.display.timezone !== undefined) {
         const tz = String(payload.display.timezone).trim();
         if (!tz) fail('Timezone is required');
         try {
@@ -458,25 +493,25 @@ export function saveConfigUpdate(payload, validScreenIds = ['home', 'overview', 
       next.screens = [...new Set(filtered)];
     }
 
-    if (payload.demoMode !== undefined) {
+    if (!envOv.demoMode && payload.demoMode !== undefined) {
       next.demoMode = Boolean(payload.demoMode);
     }
 
     if (payload.weather && typeof payload.weather === 'object') {
-      if (payload.weather.locationName !== undefined) {
+      if (!envOv.weatherLocation && payload.weather.locationName !== undefined) {
         next.weather.locationName = String(payload.weather.locationName).trim().slice(0, 80) || 'Home';
       }
-      if (payload.weather.latitude !== undefined) {
+      if (!envOv.weatherLat && payload.weather.latitude !== undefined) {
         const lat = parseStrictNumber(payload.weather.latitude, 'Latitude');
         if (lat < -90 || lat > 90) fail('Latitude must be between -90 and 90');
         next.weather.latitude = lat;
       }
-      if (payload.weather.longitude !== undefined) {
+      if (!envOv.weatherLon && payload.weather.longitude !== undefined) {
         const lon = parseStrictNumber(payload.weather.longitude, 'Longitude');
         if (lon < -180 || lon > 180) fail('Longitude must be between -180 and 180');
         next.weather.longitude = lon;
       }
-      if (payload.weather.units !== undefined) {
+      if (!envOv.weatherUnits && payload.weather.units !== undefined) {
         next.weather.units = payload.weather.units === 'imperial' ? 'imperial' : 'metric';
       }
     }
@@ -492,13 +527,15 @@ export function saveConfigUpdate(payload, validScreenIds = ['home', 'overview', 
       }
       if (payload.calendar.icloud && typeof payload.calendar.icloud === 'object') {
         const ic = payload.calendar.icloud;
-        if (ic.enabled !== undefined) next.calendar.icloud.enabled = Boolean(ic.enabled);
-        if (ic.appleId !== undefined) next.calendar.icloud.appleId = String(ic.appleId).trim().slice(0, 160);
-        // Check newly typed password BEFORE clearAppPassword so typing a new one always wins
-        if (typeof ic.appPassword === 'string' && ic.appPassword.trim() !== '') {
-          next.calendar.icloud.appPassword = ic.appPassword.trim().slice(0, 128);
-        } else if (ic.clearAppPassword === true) {
-          next.calendar.icloud.appPassword = '';
+        if (!envOv.icloudEnabled && ic.enabled !== undefined) next.calendar.icloud.enabled = Boolean(ic.enabled);
+        if (!envOv.icloudAppleId && ic.appleId !== undefined) next.calendar.icloud.appleId = String(ic.appleId).trim().slice(0, 160);
+        if (!envOv.icloudAppPassword) {
+          // Check newly typed password BEFORE clearAppPassword so typing a new one always wins
+          if (typeof ic.appPassword === 'string' && ic.appPassword.trim() !== '') {
+            next.calendar.icloud.appPassword = ic.appPassword.trim().slice(0, 128);
+          } else if (ic.clearAppPassword === true) {
+            next.calendar.icloud.appPassword = '';
+          }
         }
         if (Array.isArray(ic.includeCalendars)) {
           next.calendar.icloud.includeCalendars = ic.includeCalendars

@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { decodeXmlEntities, extractTagContent, extractTagRaw, unwrapXmlText } from '../src/lib/icloud-caldav.js';
+import { decodeXmlEntities, dedupeCalendarEvents, extractTagContent, extractTagRaw, unwrapXmlText } from '../src/lib/icloud-caldav.js';
 import { normalizeTz, parseIcsEvents } from '../src/lib/ics-parser.js';
 import { convertForKindle, decodePngToGrayscale, encodeGrayscalePng } from '../src/lib/png-eink.js';
 import { getUkBankHolidays } from '../src/lib/uk-bank-holidays.js';
@@ -96,6 +96,24 @@ async function testIcsParser() {
     'DTSTART;VALUE=DATE:20250526',
     'RRULE:FREQ=YEARLY;BYMONTH=5;BYDAY=-1MO',
     'END:VEVENT',
+    'BEGIN:VEVENT',
+    'UID:last-weekday@test',
+    'SUMMARY:Month End Close',
+    'DTSTART;VALUE=DATE:20260130',
+    'RRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'UID:fri13@test',
+    'SUMMARY:Friday the 13th',
+    'DTSTART;VALUE=DATE:20260101',
+    'RRULE:FREQ=MONTHLY;BYDAY=FR;BYMONTHDAY=13',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'UID:yearly-byday@test',
+    'SUMMARY:First Monday of Year',
+    'DTSTART;VALUE=DATE:20250106',
+    'RRULE:FREQ=YEARLY;BYDAY=1MO',
+    'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n');
 
@@ -132,7 +150,50 @@ async function testIcsParser() {
   assert.ok(mayHoliday, 'YEARLY BYMONTH=5;BYDAY=-1MO should match May 2026');
   assert.equal(mayHoliday.start.toISOString().slice(0, 10), '2026-05-24', 'BST midnight May 25 = May 24 23:00Z');
 
-  console.log('✓ ICS parser + RRULE (multi-BYMONTHDAY, YEARLY BYDAY, Apple TZID, multi-day, EXDATE, override) passed');
+  // BYSETPOS=-1: last weekday of May 2026 is Friday May 29 (not all 21 weekdays)
+  const monthEnds = parseIcsEvents(ics, {
+    calendarName: 'Work',
+    timezone: 'Europe/London',
+    windowStart: new Date('2026-05-01T00:00:00Z'),
+    windowEnd: new Date('2026-06-01T00:00:00Z'),
+  }).filter((e) => e.title === 'Month End Close');
+  assert.equal(monthEnds.length, 1, 'BYSETPOS=-1 should emit exactly 1 last weekday in May 2026');
+  assert.equal(monthEnds[0].start.toISOString().slice(0, 10), '2026-05-28', 'BST midnight May 29 = May 28 23:00Z');
+
+  // BYDAY + BYMONTHDAY intersection: Friday 13th in Nov 2026 (Nov 13 is a Friday)
+  const fri13 = parseIcsEvents(ics, {
+    calendarName: 'Fun',
+    timezone: 'Europe/London',
+    windowStart: new Date('2026-11-01T00:00:00Z'),
+    windowEnd: new Date('2026-12-01T00:00:00Z'),
+  }).filter((e) => e.title === 'Friday the 13th');
+  assert.equal(fri13.length, 1, 'BYDAY=FR;BYMONTHDAY=13 should match only Nov 13 in Nov 2026');
+  assert.equal(fri13[0].start.toISOString().slice(0, 10), '2026-11-13');
+
+  // YEARLY BYDAY=1MO without BYMONTH: first Monday of 2027 is Jan 4
+  const firstMon = parseIcsEvents(ics, {
+    calendarName: 'Work',
+    timezone: 'Europe/London',
+    windowStart: new Date('2027-01-01T00:00:00Z'),
+    windowEnd: new Date('2027-01-10T00:00:00Z'),
+  }).filter((e) => e.title === 'First Monday of Year');
+  assert.equal(firstMon.length, 1);
+  assert.equal(firstMon[0].start.toISOString().slice(0, 10), '2027-01-04');
+
+  // Deduplication must preserve separate appointments with identical title & start time,
+  // while still deduplicating Bank Holiday vs iCloud all-day Christmas Day
+  const t1 = new Date('2026-12-22T09:00:00Z');
+  const xmas = new Date('2026-12-25T00:00:00Z');
+  const deduped = dedupeCalendarEvents([
+    { uid: 'a1', title: '1:1', calendar: 'Work', start: t1, end: t1, allDay: false },
+    { uid: 'a2', title: '1:1', calendar: 'Personal', start: t1, end: t1, allDay: false },
+    { uid: 'ic-xmas', title: 'Christmas Day', calendar: 'UK Holidays', start: xmas, end: xmas, allDay: true },
+    { uid: 'uk-bh-2026-12-25', title: 'Christmas Day', calendar: 'Bank Holiday', start: xmas, end: xmas, allDay: true },
+  ]);
+  assert.equal(deduped.filter((e) => e.title === '1:1').length, 2, 'Two separate same-time appointments must both be preserved');
+  assert.equal(deduped.filter((e) => e.title === 'Christmas Day').length, 1, 'Duplicate Bank Holiday should still be collapsed');
+
+  console.log('✓ ICS parser + RRULE (BYSETPOS, BYDAY+BYMONTHDAY, YEARLY BYDAY, EXDATE, override) & dedupe passed');
 }
 
 async function testPngPipeline() {
@@ -333,9 +394,32 @@ async function testSettingsApi(server) {
     });
     assert.equal(emptyLat.status, 400);
 
-    // DEMO_MODE=true env var must NOT leak into saved disk config.json
+    // DEMO_MODE=true and env credentials/weather must NEVER leak into saved disk config.json
     const onDisk = JSON.parse(fs.readFileSync(tmpCfg, 'utf8'));
     assert.equal(onDisk.demoMode, false, 'Env DEMO_MODE=true must not overwrite disk demoMode');
+
+    // Verify server-side saveConfigUpdate blocks overwriting env-controlled credentials & weather
+    process.env.ICLOUD_APPLE_ID = 'docker-secret@icloud.com';
+    process.env.ICLOUD_APP_PASSWORD = 'zzzz-yyyy-xxxx-wwww';
+    process.env.WEATHER_CITY = 'DockerTown';
+    try {
+      const envSaveRes = await invokeServer(server, '/api/config', {
+        method: 'POST',
+        body: {
+          weather: { locationName: 'DockerTown' },
+          calendar: { icloud: { enabled: true, appleId: 'docker-secret@icloud.com', appPassword: 'zzzz-yyyy-xxxx-wwww' } },
+        },
+      });
+      assert.equal(envSaveRes.status, 200);
+      const envDisk = JSON.parse(fs.readFileSync(tmpCfg, 'utf8'));
+      assert.notEqual(envDisk.calendar.icloud.appleId, 'docker-secret@icloud.com', 'Env Apple ID must not be persisted to disk');
+      assert.notEqual(envDisk.calendar.icloud.appPassword, 'zzzz-yyyy-xxxx-wwww', 'Env App Password must not be persisted to disk');
+      assert.notEqual(envDisk.weather.locationName, 'DockerTown', 'Env WEATHER_CITY must not be persisted to disk');
+    } finally {
+      delete process.env.ICLOUD_APPLE_ID;
+      delete process.env.ICLOUD_APP_PASSWORD;
+      delete process.env.WEATHER_CITY;
+    }
 
     // Legacy config migration: file with width=800, height=600, kindleRotation=90 and NO orientation
     // must stay landscape after a partial save (e.g. changing weather location)
@@ -469,7 +553,15 @@ async function testServerAndRenders() {
       assert.deepEqual(readPngHeader(clearPortRes.body), { width: 600, height: 800, bitDepth: 8, colorType: 0, interlace: 0 });
       assertBottomBarIntact(clearPortRes.body, 'home-clear-portrait', 600, 800);
       fs.writeFileSync(path.join(OUT_DIR, 'portrait-home-clear.png'), clearPortRes.body);
-      console.log(`✓ Rendered 1-Page Mode CLEAR-TODAY PORTRAIT home: ${clearPortRes.body.length}B (bottom bar verified)`);
+
+      // Verify offline weather renders honest "Weather Unavailable" (NEVER fake 10°C demo forecast!)
+      const offlineHtmlRes = await invokeServer(server, '/preview/home.html');
+      assert.equal(offlineHtmlRes.status, 200);
+      const offlineHtml = offlineHtmlRes.body.toString('utf8');
+      assert.ok(offlineHtml.includes('Weather Unavailable'), 'Offline weather must show honest Weather Unavailable UI');
+      assert.ok(!offlineHtml.includes('Partly Cloudy'), 'Offline weather must NEVER render fabricated demo conditions');
+
+      console.log(`✓ Rendered 1-Page Mode CLEAR-TODAY PORTRAIT home (honest offline weather verified): ${clearPortRes.body.length}B`);
     } finally {
       process.env.DEMO_MODE = prevDemo;
       process.env.CONFIG_PATH = path.resolve(__dirname, '../config.example.json');

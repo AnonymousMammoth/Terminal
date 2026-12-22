@@ -21,6 +21,13 @@ let cache = {
   data: null,
 };
 
+const FORCE_COALESCE_MS = 20_000;
+const inFlightCalendar = new Map();
+
+export function clearCalendarCache() {
+  cache = { key: '', fetchedAt: 0, data: null };
+}
+
 let discoveredHome = {
   key: '',
   homeUrl: '',
@@ -315,6 +322,7 @@ async function fetchIcloudEvents(icloudCfg, { windowStart, windowEnd, timezone }
 
   const events = [];
   const activeNames = [];
+  const calErrors = [];
   let lastErr = null;
 
   for (const cal of targetCals) {
@@ -339,6 +347,7 @@ async function fetchIcloudEvents(icloudCfg, { windowStart, windowEnd, timezone }
       }
     } catch (err) {
       lastErr = err;
+      calErrors.push(`iCloud "${cal.name}": ${err.message}`);
       console.error(`[caldav] Error reading calendar "${cal.name}":`, err.message);
     }
   }
@@ -350,7 +359,7 @@ async function fetchIcloudEvents(icloudCfg, { windowStart, windowEnd, timezone }
     throw lastErr;
   }
 
-  return { events, calendars: activeNames };
+  return { events, calendars: activeNames, errors: calErrors };
 }
 
 async function readTextLimited(res, maxBytes = 5 * 1024 * 1024) {
@@ -545,6 +554,50 @@ export function buildDemoCalendarData(timezone) {
   };
 }
 
+/**
+ * Source-aware event deduplication:
+ * - Preserves separate appointments that share identical title & start time across calendars or UIDs.
+ * - Deduplicates identical same-source UIDs, and avoids duplicating built-in UK Bank Holidays
+ *   when the user's own calendar already contains the same all-day holiday on that date.
+ */
+export function dedupeCalendarEvents(allEvents) {
+  const seenUid = new Set();
+  const seenNonBhAllDay = new Set();
+  const deduped = [];
+
+  // Pass 1: keep all non-"Bank Holiday" events (deduped only by calendar + uid)
+  for (const ev of allEvents) {
+    if (ev.calendar === 'Bank Holiday') continue;
+    const uidKey = `${ev.calendar}|${ev.uid}`;
+    if (seenUid.has(uidKey)) continue;
+    seenUid.add(uidKey);
+    deduped.push(ev);
+    if (ev.allDay) {
+      const normTitle = ev.title.toLowerCase().replace(/[’']/g, "'").trim();
+      seenNonBhAllDay.add(`${normTitle}|${ev.start.getTime()}`);
+    }
+  }
+
+  // Pass 2: add built-in UK Bank Holidays unless already present as an all-day event with same title & date
+  for (const ev of allEvents) {
+    if (ev.calendar !== 'Bank Holiday') continue;
+    const uidKey = `${ev.calendar}|${ev.uid}`;
+    if (seenUid.has(uidKey)) continue;
+    const normTitle = ev.title.toLowerCase().replace(/[’']/g, "'").trim();
+    if (ev.allDay && seenNonBhAllDay.has(`${normTitle}|${ev.start.getTime()}`)) continue;
+    seenUid.add(uidKey);
+    deduped.push(ev);
+  }
+
+  deduped.sort((a, b) => {
+    const diff = a.start.getTime() - b.start.getTime();
+    if (diff !== 0) return diff;
+    if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
+    return a.title.localeCompare(b.title);
+  });
+  return deduped;
+}
+
 export async function getCalendarData(cfg, { force = false } = {}) {
   const timezone = cfg.display.timezone;
   const cacheMs = (cfg.calendar.cacheMinutes || 5) * 60_000;
@@ -553,20 +606,16 @@ export async function getCalendarData(cfg, { force = false } = {}) {
   const windowStart = new Date(now - 24 * 3600_000);
   const windowEnd = new Date(now + (daysAhead + 1) * 24 * 3600_000);
 
-  const hasIcloud = Boolean(cfg.calendar.icloud?.enabled && cfg.calendar.icloud.appleId && cfg.calendar.icloud.appPassword);
+  const icloudEnabled = Boolean(cfg.calendar.icloud?.enabled);
+  const hasIcloud = Boolean(icloudEnabled && cfg.calendar.icloud.appleId && cfg.calendar.icloud.appPassword);
   const activeFeeds = (cfg.calendar.icsFeeds || []).filter((f) => f.enabled && f.url);
   const includeUkHolidays = Boolean(cfg.calendar.ukBankHolidays);
 
-  if (cfg.demoMode || (!hasIcloud && activeFeeds.length === 0 && !includeUkHolidays)) {
+  if (cfg.demoMode || (!icloudEnabled && activeFeeds.length === 0 && !includeUkHolidays)) {
     const demo = buildDemoCalendarData(timezone);
     if (includeUkHolidays) {
       const holidays = await getUkBankHolidays({ timezone, windowStart, windowEnd, allowRemote: !cfg.demoMode });
-      demo.events = [...demo.events, ...holidays].sort((a, b) => {
-        const diff = a.start.getTime() - b.start.getTime();
-        if (diff !== 0) return diff;
-        if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
-        return a.title.localeCompare(b.title);
-      });
+      demo.events = dedupeCalendarEvents([...demo.events, ...holidays]);
       if (!demo.calendars.includes('Bank Holiday')) demo.calendars.push('Bank Holiday');
     }
     return demo;
@@ -583,82 +632,91 @@ export async function getCalendarData(cfg, { force = false } = {}) {
     }))
     .digest('hex');
 
-  if (!force && cache.data && cache.key === cacheKey && now - cache.fetchedAt < cacheMs) {
-    return cache.data;
-  }
-
-  const allEvents = [];
-  const calendarNames = [];
-  const errors = [];
-
-  if (hasIcloud) {
-    try {
-      const res = await fetchIcloudEvents(cfg.calendar.icloud, { windowStart, windowEnd, timezone });
-      allEvents.push(...res.events);
-      calendarNames.push(...res.calendars);
-    } catch (err) {
-      console.error('[calendar] iCloud CalDAV error:', err.message);
-      errors.push(`iCloud: ${err.message}`);
+  if (cache.data && cache.key === cacheKey && cache.data.status === 'ok') {
+    const age = now - cache.fetchedAt;
+    if ((!force && age < cacheMs) || (force && age < FORCE_COALESCE_MS)) {
+      return cache.data;
     }
   }
 
-  for (const feed of activeFeeds) {
-    try {
-      const evs = await fetchPublicIcsFeed(feed, { windowStart, windowEnd, timezone });
-      allEvents.push(...evs);
-      calendarNames.push(feed.name || 'ICS');
-    } catch (err) {
-      console.error(`[calendar] Feed error (${feed.name}):`, err.message);
-      errors.push(`${feed.name}: ${err.message}`);
+  if (inFlightCalendar.has(cacheKey)) {
+    return inFlightCalendar.get(cacheKey);
+  }
+
+  const job = (async () => {
+    const allEvents = [];
+    const calendarNames = [];
+    const errors = [];
+
+    if (icloudEnabled && !hasIcloud) {
+      errors.push('iCloud enabled, but Apple ID or App-Specific Password is missing');
+    } else if (hasIcloud) {
+      try {
+        const res = await fetchIcloudEvents(cfg.calendar.icloud, { windowStart, windowEnd, timezone });
+        allEvents.push(...res.events);
+        calendarNames.push(...res.calendars);
+        if (Array.isArray(res.errors) && res.errors.length > 0) {
+          errors.push(...res.errors);
+        }
+      } catch (err) {
+        console.error('[calendar] iCloud CalDAV error:', err.message);
+        errors.push(`iCloud: ${err.message}`);
+      }
+    }
+
+    for (const feed of activeFeeds) {
+      try {
+        const evs = await fetchPublicIcsFeed(feed, { windowStart, windowEnd, timezone });
+        allEvents.push(...evs);
+        calendarNames.push(feed.name || 'ICS');
+      } catch (err) {
+        console.error(`[calendar] Feed error (${feed.name}):`, err.message);
+        errors.push(`${feed.name}: ${err.message}`);
+      }
+    }
+
+    if (includeUkHolidays) {
+      try {
+        const holidays = await getUkBankHolidays({ timezone, windowStart, windowEnd });
+        allEvents.push(...holidays);
+        calendarNames.push('Bank Holiday');
+      } catch (err) {
+        console.error('[calendar] UK Bank Holidays error:', err.message);
+      }
+    }
+
+    // If any live source failed and we have a healthy cached snapshot for the same config,
+    // keep showing that complete cached snapshot (marked CACHED) instead of a degraded partial list!
+    if (errors.length > 0 && cache.data && cache.key === cacheKey && cache.data.status === 'ok') {
+      return { ...cache.data, status: 'cached', warning: errors[0] };
+    }
+
+    const deduped = dedupeCalendarEvents(allEvents);
+
+    const data = {
+      source: icloudEnabled ? 'iCloud Calendar' : activeFeeds.length > 0 ? 'ICS Feeds' : 'England Bank Holidays',
+      isDemo: false,
+      status: errors.length > 0 && deduped.length === 0 ? 'error' : errors.length > 0 ? 'partial' : 'ok',
+      calendars: [...new Set(calendarNames)],
+      events: deduped,
+      warning: errors.length > 0 ? errors[0] : null,
+    };
+
+    // Only cache healthy results so degraded/partial fetches never poison subsequent reads
+    if (errors.length === 0) {
+      cache = { key: cacheKey, fetchedAt: Date.now(), data };
+    }
+    return data;
+  })();
+
+  inFlightCalendar.set(cacheKey, job);
+  try {
+    return await job;
+  } finally {
+    if (inFlightCalendar.get(cacheKey) === job) {
+      inFlightCalendar.delete(cacheKey);
     }
   }
-
-  if (includeUkHolidays) {
-    try {
-      const holidays = await getUkBankHolidays({ timezone, windowStart, windowEnd });
-      allEvents.push(...holidays);
-      calendarNames.push('Bank Holiday');
-    } catch (err) {
-      console.error('[calendar] UK Bank Holidays error:', err.message);
-    }
-  }
-
-  // If all live sources failed and we have stale cached data for the same config, keep showing stale data
-  if (allEvents.length === 0 && errors.length > 0 && cache.data && cache.key === cacheKey) {
-    return { ...cache.data, status: 'cached', warning: errors[0] };
-  }
-
-  // Deduplicate & sort chronologically (all-day events first within a day)
-  const seen = new Set();
-  const deduped = [];
-  for (const ev of allEvents) {
-    const normTitle = ev.title.toLowerCase().replace(/[’']/g, "'").trim();
-    const key = `${normTitle}|${ev.start.getTime()}|${ev.allDay}`;
-    if (!seen.has(key)) {
-      seen.add(key);
-      deduped.push(ev);
-    }
-  }
-  deduped.sort((a, b) => {
-    const diff = a.start.getTime() - b.start.getTime();
-    if (diff !== 0) return diff;
-    if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
-    return a.title.localeCompare(b.title);
-  });
-
-  const data = {
-    source: hasIcloud ? 'iCloud Calendar' : activeFeeds.length > 0 ? 'ICS Feeds' : 'England Bank Holidays',
-    isDemo: false,
-    status: errors.length > 0 && deduped.length === 0 ? 'error' : errors.length > 0 ? 'partial' : 'ok',
-    calendars: [...new Set(calendarNames)],
-    events: deduped,
-    warning: errors.length > 0 ? errors[0] : null,
-  };
-
-  if (deduped.length > 0 || errors.length === 0) {
-    cache = { key: cacheKey, fetchedAt: now, data };
-  }
-  return data;
 }
 
 export async function testIcloudConnection(appleId, appPassword) {

@@ -343,6 +343,35 @@ const WEATHER_CSS = `
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .wx-offline {
+    flex: 1;
+    border: 2px dashed #000000;
+    border-radius: 12px;
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+  }
+  .wx-offline-temp {
+    font-size: 64px;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .wx-offline-title {
+    font-size: 20px;
+    font-weight: 800;
+  }
+  .wx-offline-sub {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #444444;
+    max-width: 420px;
+    line-height: 1.4;
+  }
 `;
 
 export default {
@@ -361,13 +390,6 @@ export default {
     const wx = await getWeatherData(cfg, { force });
     const c = wx.current;
 
-    const dailyList = (wx.daily || []).slice(0, 5);
-    const allLows = dailyList.length > 0 ? dailyList.map((d) => d.low) : [c.low];
-    const allHighs = dailyList.length > 0 ? dailyList.map((d) => d.high) : [c.high];
-    const weekMin = Math.min(...allLows);
-    const weekMax = Math.max(...allHighs);
-    const weekSpan = Math.max(1, weekMax - weekMin);
-
     const badgeText = wx.isDemo
       ? 'DEMO'
       : wx.status === 'error'
@@ -378,7 +400,26 @@ export default {
 
     let bodyHtml;
 
-    if (isPortrait) {
+    if (wx.unavailable || !c) {
+      bodyHtml = `
+        <div class="${isPortrait ? 'wx-port' : 'wx-layout'}">
+          <section class="wx-offline dither-soft">
+            <span class="pill-solid">${escapeHtml(wx.locationName)}</span>
+            <div class="wx-offline-temp mono">--${escapeHtml(wx.tempUnit || '°C')}</div>
+            <div class="wx-offline-title">Weather Unavailable</div>
+            <div class="wx-offline-sub">${escapeHtml(wx.warning || 'Could not reach Open-Meteo. Check NAS internet connection and press R to retry.')}</div>
+          </section>
+        </div>
+      `;
+    } else {
+      const dailyList = (wx.daily || []).slice(0, 5);
+      const allLows = dailyList.length > 0 ? dailyList.map((d) => d.low) : [c.low];
+      const allHighs = dailyList.length > 0 ? dailyList.map((d) => d.high) : [c.high];
+      const weekMin = Math.min(...allLows);
+      const weekMax = Math.max(...allHighs);
+      const weekSpan = Math.max(1, weekMax - weekMin);
+
+      if (isPortrait) {
       const dayRows = dailyList.map((d, i) => {
         const rawLeft = Math.round(((d.low - weekMin) / weekSpan) * 100);
         const widthPct = Math.max(16, Math.round(((d.high - d.low) / weekSpan) * 100));
@@ -550,6 +591,7 @@ export default {
           </section>
         </div>
       `;
+      }
     }
 
     return renderTrmnlShell({

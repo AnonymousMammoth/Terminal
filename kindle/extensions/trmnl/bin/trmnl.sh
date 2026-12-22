@@ -1,13 +1,13 @@
 #!/bin/sh
 # ==============================================================================
-# Kindle 3 Keyboard (FW 3.4.2 / 3.4.3, BusyBox v1.7.2) — Native TRMNL Client
+# Kindle 3 (FW 3.4.x) & Kindle 4 (FW 4.1.4, B023) — Native TRMNL Client
 # Pure POSIX /bin/sh — zero extra binaries required on the Kindle.
 #
 # Physical controls while running (D-pad adapts automatically to Portrait/Landscape):
 #   Page Next / Visual Right or Down on D-pad / Space : Next screen (instant)
 #   Page Prev / Visual Left or Up on D-pad            : Previous screen (instant)
 #   H / O / C / W                                     : Jump to All-in-One / Overview / Calendar / Weather
-#   A                                                 : Pause / resume Auto-Cycle mode
+#   A / Menu (Kindle 4)                               : Pause / resume Auto-Cycle mode
 #   D-pad Center / R / Enter                          : Force live sync from NAS
 #   Home / Back / Q                                   : Exit cleanly back to Kindle UI
 # ==============================================================================
@@ -61,7 +61,7 @@ fi
 : "${REFRESH_SECONDS:=600}"
 : "${CYCLE_SECONDS:=0}"
 : "${FULL_FLASH_EVERY:=6}"
-: "${WGET_TIMEOUT:=15}"
+: "${WGET_TIMEOUT:=35}"
 : "${DEFAULT_SCREEN:=}"
 
 # Pre-flight checks BEFORE stopping framework so we can never lock out the Kindle
@@ -96,6 +96,11 @@ CUR_IDX=1
 AUTO_CYCLE_PAUSED=0
 SYNC_ELAPSED=0
 CYCLE_ELAPSED=0
+SYNC_FAIL_STREAK=0
+WGET_HAS_S=0
+if wget --help 2>&1 | grep -q -- '-S'; then
+  WGET_HAS_S=1
+fi
 ROTATION_FILE="$CACHE_DIR/rotation.active"
 echo "$ROTATION" > "${ROTATION_FILE}.tmp" && mv "${ROTATION_FILE}.tmp" "$ROTATION_FILE"
 
@@ -157,6 +162,59 @@ fetch_url() {
   return "$_RC"
 }
 
+# Fetch URL while optionally capturing HTTP response headers (X-Screen-Hash) when BusyBox wget supports -S
+fetch_url_with_hdr() {
+  _TO="$1"
+  _OUT="$2"
+  _HDR="$3"
+  _URL="$4"
+  : > "$_HDR"
+
+  if [ "$WGET_HAS_S" -eq 1 ]; then
+    wget -S -O "$_OUT" "$_URL" 2>"$_HDR" &
+  else
+    wget -q -O "$_OUT" "$_URL" 2>/dev/null &
+  fi
+  _WPID=$!
+  (
+    _N=0
+    while [ "$_N" -lt "$_TO" ]; do
+      kill -0 "$_WPID" 2>/dev/null || exit 0
+      sleep 1
+      _N=$((_N + 1))
+    done
+    kill "$_WPID" 2>/dev/null || true
+  ) &
+  _TPID=$!
+
+  wait "$_WPID" 2>/dev/null
+  _RC=$?
+  kill "$_TPID" 2>/dev/null || true
+  wait "$_TPID" 2>/dev/null || true
+  return "$_RC"
+}
+
+# Verify a downloaded file is a complete, non-corrupt PNG before replacing cached display image
+is_valid_png() {
+  _F="$1"
+  [ -f "$_F" ] || return 1
+  _SZ="$(wc -c < "$_F" 2>/dev/null | tr -dc '0-9')"
+  [ -n "$_SZ" ] && [ "$_SZ" -ge 512 ] || return 1
+
+  if command -v od >/dev/null 2>&1; then
+    _SIG="$(dd if="$_F" bs=8 count=1 2>/dev/null | od -An -tx1 2>/dev/null | tr -dc '0-9a-fA-F')"
+    [ "$_SIG" = "89504e470d0a1a0a" ] || return 1
+  else
+    dd if="$_F" bs=4 count=1 2>/dev/null | grep -q 'PNG' || return 1
+  fi
+
+  _TAIL="$(tail -c 16 "$_F" 2>/dev/null)"
+  if [ -n "$_TAIL" ]; then
+    echo "$_TAIL" | grep -q 'IEND' || return 1
+  fi
+  return 0
+}
+
 # ------------------------------------------------------------------------------
 # Kindle 3 hardware helpers (i.MX35 / luigi board)
 # ------------------------------------------------------------------------------
@@ -194,6 +252,18 @@ read_battery() {
 
   if [ "$CHG" = "0" ] && [ -r /sys/devices/system/luigi_battery/luigi_battery0/battery_current ]; then
     CURR="$(cat /sys/devices/system/luigi_battery/luigi_battery0/battery_current 2>/dev/null)"
+    case "$CURR" in
+      -*) CHG="0" ;;
+      [1-9]*) CHG="1" ;;
+    esac
+  fi
+
+  # Kindle 4 (yoshi board) sysfs battery fallbacks
+  if [ -z "$BAT" ] && [ -r /sys/devices/system/yoshi_battery/yoshi_battery0/battery_capacity ]; then
+    BAT="$(cat /sys/devices/system/yoshi_battery/yoshi_battery0/battery_capacity 2>/dev/null | tr -dc '0-9')"
+  fi
+  if [ "$CHG" = "0" ] && [ -r /sys/devices/system/yoshi_battery/yoshi_battery0/battery_current ]; then
+    CURR="$(cat /sys/devices/system/yoshi_battery/yoshi_battery0/battery_current 2>/dev/null)"
     case "$CURR" in
       -*) CHG="0" ;;
       [1-9]*) CHG="1" ;;
@@ -345,7 +415,7 @@ start_async_sync() {
       rm -f "$HEALTH_TMP"
       log "NAS unreachable at $NAS_URL/health"
       : > "$CACHE_DIR/updated.ids"
-      echo "SYNC_DONE $FORCE" >&3
+      echo "SYNC_DONE $FORCE 1" >&3
       exit 0
     fi
     rm -f "$HEALTH_TMP"
@@ -368,10 +438,12 @@ start_async_sync() {
 
     UPDATED_TMP="$CACHE_DIR/updated.ids.tmp"
     : > "$UPDATED_TMP"
+    HAD_ERROR=0
 
     for SID in $CUR_LIST; do
       PNG_PATH="$CACHE_DIR/${SID}.png"
       TMP_PNG="$CACHE_DIR/${SID}.png.tmp"
+      HDR_TMP="$CACHE_DIR/${SID}.hdr.tmp"
       SHA_PATH="$CACHE_DIR/${SID}.sha"
       TMP_SHA="$CACHE_DIR/${SID}.sha.tmp"
 
@@ -386,11 +458,14 @@ start_async_sync() {
           fi
         else
           rm -f "$TMP_SHA"
+          HAD_ERROR=1
         fi
       fi
 
-      if fetch_url "$WGET_TIMEOUT" "$TMP_PNG" "$NAS_URL/screen/${SID}.png?${PNG_QS}"; then
-        if [ -s "$TMP_PNG" ]; then
+      if fetch_url_with_hdr "$WGET_TIMEOUT" "$TMP_PNG" "$HDR_TMP" "$NAS_URL/screen/${SID}.png?${PNG_QS}"; then
+        if is_valid_png "$TMP_PNG"; then
+          HDR_SHA="$(sed -n 's/^[[:space:]]*[Xx]-[Ss]creen-[Hh]ash:[[:space:]]*\([0-9a-fA-F]*\).*/\1/p' "$HDR_TMP" 2>/dev/null | tail -n 1)"
+          rm -f "$HDR_TMP"
           CHANGED=1
           if [ -f "$PNG_PATH" ] && command -v cmp >/dev/null 2>&1 && cmp -s "$TMP_PNG" "$PNG_PATH" 2>/dev/null; then
             CHANGED=0
@@ -404,8 +479,10 @@ start_async_sync() {
             rm -f "$TMP_PNG"
           fi
 
-          if [ -n "$NEW_SHA" ]; then
-            echo "$NEW_SHA" > "$SHA_PATH"
+          FINAL_SHA="$HDR_SHA"
+          [ -z "$FINAL_SHA" ] && FINAL_SHA="$NEW_SHA"
+          if [ -n "$FINAL_SHA" ]; then
+            echo "$FINAL_SHA" > "$TMP_SHA" && mv "$TMP_SHA" "$SHA_PATH"
           else
             if fetch_url "$WGET_TIMEOUT" "$TMP_SHA" "$NAS_URL/screen/${SID}.sha?${BASE_QS}" && [ -s "$TMP_SHA" ]; then
               mv "$TMP_SHA" "$SHA_PATH"
@@ -414,17 +491,20 @@ start_async_sync() {
             fi
           fi
         else
-          rm -f "$TMP_PNG"
+          rm -f "$TMP_PNG" "$HDR_TMP"
+          HAD_ERROR=1
+          log "Rejected invalid or truncated PNG for '$SID' (keeping previous cache)"
         fi
       else
-        rm -f "$TMP_PNG"
+        rm -f "$TMP_PNG" "$HDR_TMP"
+        HAD_ERROR=1
         log "Failed downloading '$SID' from $NAS_URL"
       fi
     done
 
     mv "$UPDATED_TMP" "$CACHE_DIR/updated.ids"
     trim_log
-    echo "SYNC_DONE $FORCE" >&3
+    echo "SYNC_DONE $FORCE $HAD_ERROR" >&3
   ) &
   SYNC_PID=$!
 }
@@ -451,13 +531,27 @@ draw_current_screen() {
     DO_FULL=1
   fi
 
+  DRAW_OK=0
   if [ "$DO_FULL" -eq 1 ]; then
-    eips -f -g "$PNG_PATH" 2>/dev/null || { eips -c; eips -g "$PNG_PATH"; }
+    if eips -f -g "$PNG_PATH" 2>/dev/null; then
+      DRAW_OK=1
+    elif eips -c 2>/dev/null && eips -g "$PNG_PATH" 2>/dev/null; then
+      DRAW_OK=1
+    fi
   else
-    eips -g "$PNG_PATH"
+    if eips -g "$PNG_PATH" 2>/dev/null; then
+      DRAW_OK=1
+    fi
   fi
-  HAS_DRAWN_IMAGE=1
-  log "Rendered '$SID' (idx=$CUR_IDX/$SCREEN_COUNT full=$DO_FULL)"
+
+  if [ "$DRAW_OK" -eq 1 ]; then
+    HAS_DRAWN_IMAGE=1
+    log "Rendered '$SID' (idx=$CUR_IDX/$SCREEN_COUNT full=$DO_FULL)"
+  else
+    log "ERROR: eips failed to draw '$PNG_PATH'"
+    eips 1 0 "TRMNL: Display error (press R to retry)" 2>/dev/null || true
+    return 1
+  fi
 }
 
 # ------------------------------------------------------------------------------
@@ -526,7 +620,7 @@ exec 3<>"$FIFO"
       105)
         if [ "$CUR_ROT" = "90" ] || [ "$CUR_ROT" = "180" ]; then echo "NEXT" >&3; else echo "PREV" >&3; fi ;;
       194|19|28)  echo "REFRESH" >&3 ;;       # D-pad Center, R, Enter
-      30)         echo "TOGGLE_CYCLE" >&3 ;;  # A (pause/resume Auto-Cycle)
+      30|139)     echo "TOGGLE_CYCLE" >&3 ;;  # A (K3) / Menu (K4) — pause/resume Auto-Cycle
       46)         echo "JUMP calendar" >&3 ;; # C
       17)         echo "JUMP weather" >&3 ;;  # W
       24)         echo "JUMP overview" >&3 ;; # O
@@ -622,6 +716,12 @@ while IFS= read -r CMD <&3; do
       # shellcheck disable=SC2086
       set -- $CMD
       WAS_FORCE="$2"
+      HAD_ERROR="${3:-0}"
+      if [ "$HAD_ERROR" = "1" ]; then
+        SYNC_FAIL_STREAK=$((SYNC_FAIL_STREAK + 1))
+      else
+        SYNC_FAIL_STREAK=0
+      fi
       reload_settings_from_cache
 
       ACTIVE_SID="$(get_screen_at "$SCREENS" "$CUR_IDX")"
@@ -641,6 +741,12 @@ while IFS= read -r CMD <&3; do
         draw_current_screen 1
       elif [ "$ACTIVE_UPDATED" -eq 1 ]; then
         draw_current_screen 0
+      fi
+
+      if [ "$HAD_ERROR" = "1" ] && [ "$HAS_DRAWN_IMAGE" -eq 1 ]; then
+        if [ "$WAS_FORCE" = "1" ] || [ "$SYNC_FAIL_STREAK" -ge 2 ]; then
+          eips 1 0 "TRMNL SYNC ERR - STALE (Press R)" 2>/dev/null || true
+        fi
       fi
       ;;
     EXIT)

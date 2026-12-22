@@ -10,6 +10,13 @@ let weatherCache = {
   data: null,
 };
 
+const FORCE_COALESCE_MS = 20_000;
+const inFlightWeather = new Map();
+
+export function clearWeatherCache() {
+  weatherCache = { key: '', fetchedAt: 0, data: null };
+}
+
 const WMO_LABELS = {
   0: { label: 'Clear Sky', icon: 'sun' },
   1: { label: 'Mainly Clear', icon: 'sun' },
@@ -169,12 +176,20 @@ export async function getWeatherData(cfg, { force = false } = {}) {
   const now = Date.now();
   const cacheKey = `${cfg.weather.latitude}|${cfg.weather.longitude}|${cfg.weather.units}|${tz}|${tf}|${cfg.weather.locationName}`;
 
-  if (!force && weatherCache.data && weatherCache.key === cacheKey && now - weatherCache.fetchedAt < cacheMs) {
-    return weatherCache.data;
+  if (weatherCache.data && weatherCache.key === cacheKey && weatherCache.data.status === 'ok') {
+    const age = now - weatherCache.fetchedAt;
+    if ((!force && age < cacheMs) || (force && age < FORCE_COALESCE_MS)) {
+      return weatherCache.data;
+    }
+  }
+
+  if (inFlightWeather.has(cacheKey)) {
+    return inFlightWeather.get(cacheKey);
   }
 
   const tempUnit = metric ? '°C' : '°F';
   const speedUnit = metric ? 'km/h' : 'mph';
+  const locationLabel = cfg.weather.locationName || `${Number(cfg.weather.latitude).toFixed(2)}, ${Number(cfg.weather.longitude).toFixed(2)}`;
 
   const params = new URLSearchParams({
     latitude: String(cfg.weather.latitude),
@@ -188,84 +203,110 @@ export async function getWeatherData(cfg, { force = false } = {}) {
     forecast_days: '6',
   });
 
+  const job = (async () => {
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
+      const res = await fetch(url, {
+        headers: { 'User-Agent': 'kindle-trmnl/1.0' },
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!res.ok) {
+        throw new Error(`Open-Meteo HTTP ${res.status}`);
+      }
+      const json = await res.json();
+
+      const cur = json?.current;
+      if (!cur || typeof cur.temperature_2m !== 'number' || !Number.isFinite(cur.temperature_2m)) {
+        throw new Error('Invalid Open-Meteo response (missing current temperature)');
+      }
+      const isDay = cur.is_day !== 0;
+      const curDesc = describeWmo(cur.weather_code, isDay);
+
+      const curHourPrefix = String(cur.time || '').slice(0, 13);
+      const hourlyTimes = json.hourly?.time || [];
+      let startIdx = curHourPrefix ? hourlyTimes.findIndex((t) => t.startsWith(curHourPrefix)) : 0;
+      if (startIdx < 0) startIdx = 0;
+
+      const hourly = [];
+      for (let i = startIdx; i < Math.min(startIdx + 18, hourlyTimes.length); i++) {
+        const hh = Number(hourlyTimes[i].slice(11, 13));
+        hourly.push({
+          hourLabel: `${String(hh).padStart(2, '0')}:00`,
+          shortLabel: formatHourShort(hh, tf),
+          temp: Math.round(json.hourly.temperature_2m?.[i] ?? cur.temperature_2m),
+          precipProb: Math.round(json.hourly.precipitation_probability?.[i] ?? 0),
+          ...describeWmo(json.hourly.weather_code?.[i], json.hourly.is_day?.[i] !== 0),
+        });
+      }
+
+      const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const dailyTimes = json.daily?.time || [];
+      const daily = [];
+      for (let i = 0; i < Math.min(5, dailyTimes.length); i++) {
+        const [yy, mm, dd] = dailyTimes[i].split('-').map(Number);
+        const dow = new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay();
+        daily.push({
+          dayName: i === 0 ? 'Today' : dayNames[dow],
+          high: Math.round(json.daily.temperature_2m_max?.[i] ?? cur.temperature_2m),
+          low: Math.round(json.daily.temperature_2m_min?.[i] ?? cur.temperature_2m),
+          precipProb: Math.round(json.daily.precipitation_probability_max?.[i] ?? 0),
+          ...describeWmo(json.daily.weather_code?.[i], true),
+        });
+      }
+
+      const data = {
+        isDemo: false,
+        status: 'ok',
+        unavailable: false,
+        locationName: locationLabel,
+        tempUnit,
+        speedUnit,
+        current: {
+          temp: Math.round(cur.temperature_2m),
+          feelsLike: Math.round(cur.apparent_temperature ?? cur.temperature_2m),
+          humidity: Math.round(cur.relative_humidity_2m ?? 0),
+          windSpeed: Math.round(cur.wind_speed_10m ?? 0),
+          windDir: compassDirection(cur.wind_direction_10m),
+          uvIndex: Math.round((json.daily?.uv_index_max?.[0] ?? 0) * 10) / 10,
+          precipProb: Math.round(json.daily?.precipitation_probability_max?.[0] ?? 0),
+          high: Math.round(json.daily?.temperature_2m_max?.[0] ?? cur.temperature_2m),
+          low: Math.round(json.daily?.temperature_2m_min?.[0] ?? cur.temperature_2m),
+          sunrise: formatClockIso(json.daily?.sunrise?.[0], tf),
+          sunset: formatClockIso(json.daily?.sunset?.[0], tf),
+          ...curDesc,
+        },
+        hourly,
+        daily,
+      };
+
+      weatherCache = { key: cacheKey, fetchedAt: Date.now(), data };
+      return data;
+    } catch (err) {
+      console.error('[weather] Fetch failed:', err.message);
+      if (weatherCache.data && weatherCache.key === cacheKey) {
+        return { ...weatherCache.data, status: 'cached', unavailable: false, warning: 'Offline (cached)' };
+      }
+      return {
+        isDemo: false,
+        status: 'error',
+        unavailable: true,
+        locationName: locationLabel,
+        tempUnit,
+        speedUnit,
+        warning: 'Weather offline — check NAS network',
+        current: null,
+        hourly: [],
+        daily: [],
+      };
+    }
+  })();
+
+  inFlightWeather.set(cacheKey, job);
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
-    const res = await fetch(url, {
-      headers: { 'User-Agent': 'kindle-trmnl/1.0' },
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!res.ok) {
-      throw new Error(`Open-Meteo HTTP ${res.status}`);
+    return await job;
+  } finally {
+    if (inFlightWeather.get(cacheKey) === job) {
+      inFlightWeather.delete(cacheKey);
     }
-    const json = await res.json();
-
-    const cur = json.current || {};
-    const isDay = cur.is_day !== 0;
-    const curDesc = describeWmo(cur.weather_code, isDay);
-
-    const curHourPrefix = String(cur.time || '').slice(0, 13);
-    const hourlyTimes = json.hourly?.time || [];
-    let startIdx = curHourPrefix ? hourlyTimes.findIndex((t) => t.startsWith(curHourPrefix)) : 0;
-    if (startIdx < 0) startIdx = 0;
-
-    const hourly = [];
-    for (let i = startIdx; i < Math.min(startIdx + 18, hourlyTimes.length); i++) {
-      const hh = Number(hourlyTimes[i].slice(11, 13));
-      hourly.push({
-        hourLabel: `${String(hh).padStart(2, '0')}:00`,
-        shortLabel: formatHourShort(hh, tf),
-        temp: Math.round(json.hourly.temperature_2m?.[i] ?? cur.temperature_2m ?? 0),
-        precipProb: Math.round(json.hourly.precipitation_probability?.[i] ?? 0),
-        ...describeWmo(json.hourly.weather_code?.[i], json.hourly.is_day?.[i] !== 0),
-      });
-    }
-
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const dailyTimes = json.daily?.time || [];
-    const daily = [];
-    for (let i = 0; i < Math.min(5, dailyTimes.length); i++) {
-      const [yy, mm, dd] = dailyTimes[i].split('-').map(Number);
-      const dow = new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay();
-      daily.push({
-        dayName: i === 0 ? 'Today' : dayNames[dow],
-        high: Math.round(json.daily.temperature_2m_max?.[i] ?? 0),
-        low: Math.round(json.daily.temperature_2m_min?.[i] ?? 0),
-        precipProb: Math.round(json.daily.precipitation_probability_max?.[i] ?? 0),
-        ...describeWmo(json.daily.weather_code?.[i], true),
-      });
-    }
-
-    const data = {
-      isDemo: false,
-      status: 'ok',
-      locationName: cfg.weather.locationName || `${Number(cfg.weather.latitude).toFixed(2)}, ${Number(cfg.weather.longitude).toFixed(2)}`,
-      tempUnit,
-      speedUnit,
-      current: {
-        temp: Math.round(cur.temperature_2m ?? 0),
-        feelsLike: Math.round(cur.apparent_temperature ?? cur.temperature_2m ?? 0),
-        humidity: Math.round(cur.relative_humidity_2m ?? 0),
-        windSpeed: Math.round(cur.wind_speed_10m ?? 0),
-        windDir: compassDirection(cur.wind_direction_10m),
-        uvIndex: Math.round((json.daily?.uv_index_max?.[0] ?? 0) * 10) / 10,
-        precipProb: Math.round(json.daily?.precipitation_probability_max?.[0] ?? 0),
-        high: Math.round(json.daily?.temperature_2m_max?.[0] ?? cur.temperature_2m ?? 0),
-        low: Math.round(json.daily?.temperature_2m_min?.[0] ?? cur.temperature_2m ?? 0),
-        sunrise: formatClockIso(json.daily?.sunrise?.[0], tf),
-        sunset: formatClockIso(json.daily?.sunset?.[0], tf),
-        ...curDesc,
-      },
-      hourly,
-      daily,
-    };
-
-    weatherCache = { key: cacheKey, fetchedAt: now, data };
-    return data;
-  } catch (err) {
-    console.error('[weather] Fetch failed:', err.message);
-    if (weatherCache.data && weatherCache.key === cacheKey) {
-      return { ...weatherCache.data, status: 'cached', warning: 'Offline (cached)' };
-    }
-    return { ...buildDemoWeatherData(cfg), isDemo: false, status: 'error', warning: 'Weather offline' };
   }
 }

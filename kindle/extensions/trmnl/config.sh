@@ -30,5 +30,5 @@ FULL_FLASH_EVERY=6
 # Leave empty to start on the first screen configured on your NAS.
 DEFAULT_SCREEN=""
 
-# Network timeout per HTTP request (seconds)
-WGET_TIMEOUT=15
+# Network timeout per HTTP request (seconds; allow time for Chromium + CalDAV render)
+WGET_TIMEOUT=35

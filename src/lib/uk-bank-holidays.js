@@ -7,6 +7,7 @@ import { zonedWallTimeToUtc } from './ics-parser.js';
 
 const GOV_UK_URL = 'https://www.gov.uk/bank-holidays.json';
 const CACHE_TTL_MS = 24 * 3600_000;
+const FAIL_COOLDOWN_MS = 15 * 60_000;
 
 export const BUILTIN_ENGLAND_BANK_HOLIDAYS = [
   // 2026 — England & Wales
@@ -42,8 +43,10 @@ export const BUILTIN_ENGLAND_BANK_HOLIDAYS = [
 
 let govCache = {
   fetchedAt: 0,
+  failedAt: 0,
   events: null,
 };
+let inFlightGov = null;
 
 async function loadRawHolidayList({ allowRemote = true } = {}) {
   const now = Date.now();
@@ -51,13 +54,20 @@ async function loadRawHolidayList({ allowRemote = true } = {}) {
     return govCache.events;
   }
 
-  // Merge built-in list with live GOV.UK JSON when online (GOV.UK entries take precedence on same date)
-  const byDate = new Map();
-  for (const item of BUILTIN_ENGLAND_BANK_HOLIDAYS) {
-    byDate.set(item.date, item.title);
+  const buildBuiltin = () => BUILTIN_ENGLAND_BANK_HOLIDAYS.map((item) => ({ ...item }));
+
+  if (!allowRemote || (govCache.failedAt && now - govCache.failedAt < FAIL_COOLDOWN_MS)) {
+    return buildBuiltin();
   }
 
-  if (allowRemote) {
+  if (inFlightGov) return inFlightGov;
+
+  inFlightGov = (async () => {
+    const byDate = new Map();
+    for (const item of BUILTIN_ENGLAND_BANK_HOLIDAYS) {
+      byDate.set(item.date, item.title);
+    }
+
     try {
       const res = await fetch(GOV_UK_URL, {
         headers: { 'User-Agent': 'kindle-trmnl/1.0' },
@@ -78,18 +88,26 @@ async function loadRawHolidayList({ allowRemote = true } = {}) {
           const merged = [...byDate.entries()]
             .map(([date, title]) => ({ date, title }))
             .sort((a, b) => a.date.localeCompare(b.date));
-          govCache = { fetchedAt: now, events: merged };
+          govCache = { fetchedAt: Date.now(), failedAt: 0, events: merged };
           return merged;
         }
       }
+      govCache.failedAt = Date.now();
     } catch {
-      // Offline or GOV.UK temporarily unavailable — built-in 2026–2028 list stays active
+      // Offline or GOV.UK temporarily unavailable — back off for 15 min & keep built-in 2026–2028 list active
+      govCache.failedAt = Date.now();
     }
-  }
 
-  return [...byDate.entries()]
-    .map(([date, title]) => ({ date, title }))
-    .sort((a, b) => a.date.localeCompare(b.date));
+    return [...byDate.entries()]
+      .map(([date, title]) => ({ date, title }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+  })();
+
+  try {
+    return await inFlightGov;
+  } finally {
+    inFlightGov = null;
+  }
 }
 
 /**

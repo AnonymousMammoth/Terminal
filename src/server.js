@@ -20,8 +20,9 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, sanitizeConfigForClient, saveConfigUpdate } from './config.js';
-import { testIcloudConnection } from './lib/icloud-caldav.js';
+import { clearCalendarCache, testIcloudConnection } from './lib/icloud-caldav.js';
 import { renderHtmlToEinkPng } from './lib/renderer.js';
+import { clearWeatherCache } from './lib/weather.js';
 import { getEnabledScreens, SCREEN_REGISTRY } from './screens/index.js';
 import { renderPreviewStudioHtml } from './ui/preview-page.js';
 
@@ -304,6 +305,8 @@ export function createServer() {
           const body = await readJsonBody(req);
           const updated = saveConfigUpdate(body, [...SCREEN_REGISTRY.keys()]);
           renderCache.clear();
+          clearWeatherCache();
+          clearCalendarCache();
           console.log(
             `[http] POST /api/config -> 200 (ori=${updated.display.orientation} rot=${updated.display.kindleRotation} ukBh=${updated.calendar.ukBankHolidays} screens=${updated.screens.join(',')})`
           );

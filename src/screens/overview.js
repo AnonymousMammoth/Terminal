@@ -563,27 +563,29 @@ export default {
     const showUpcoming = upcomingEvents.slice(0, slotsForUpcoming);
     const hiddenUpcoming = Math.max(0, upcomingEvents.length - showUpcoming.length);
 
-    const agendaRowsHtml = `
-      ${showToday.length > 0
-        ? showToday.map(renderTodayItem).join('')
-        : `<div class="ov-clear-today">
-            <span>${cal.status === 'error' ? 'Calendar sync error — check config' : 'Clear schedule today'}</span>
-            <span class="mono" style="font-size:11px;">${upcomingEvents.length} UPCOMING</span>
-          </div>`}
-      ${showUpcoming.length > 0 ? `
-        <div class="ov-section-divider"><span class="section-label">Coming Up · Next ${daysAhead} Days${hiddenUpcoming > 0 ? ` (+${hiddenUpcoming})` : ''}</span></div>
-        ${showUpcoming.map(renderUpcomingItem).join('')}
-      ` : (todayEvents.length === 0 ? `<div style="padding:18px 0;font-size:13.5px;color:#555;font-weight:600;">No upcoming events in the next ${daysAhead} days.</div>` : '')}
-    `;
-
     const c = wx.current;
+    const wxOffline = Boolean(wx.unavailable || !c);
+    const calError = cal.status === 'error' || cal.status === 'partial';
     const badgeText = (cal.isDemo || wx.isDemo)
       ? 'DEMO'
-      : (cal.status === 'error' || wx.status === 'error')
+      : (calError || wx.status === 'error')
         ? 'ERROR'
         : (cal.status === 'cached' || wx.status === 'cached')
           ? 'CACHED'
           : '';
+
+    const agendaRowsHtml = `
+      ${showToday.length > 0
+        ? showToday.map(renderTodayItem).join('')
+        : `<div class="ov-clear-today">
+            <span>${calError ? escapeHtml(cal.warning || 'Calendar sync error — check config') : 'Clear schedule today'}</span>
+            <span class="mono" style="font-size:11px;">${calError ? 'SYNC ERROR' : `${upcomingEvents.length} UPCOMING`}</span>
+          </div>`}
+      ${showUpcoming.length > 0 ? `
+        <div class="ov-section-divider"><span class="section-label">Coming Up · Next ${daysAhead} Days${hiddenUpcoming > 0 ? ` (+${hiddenUpcoming})` : ''}</span></div>
+        ${showUpcoming.map(renderUpcomingItem).join('')}
+      ` : (todayEvents.length === 0 ? `<div style="padding:18px 0;font-size:13.5px;color:#555;font-weight:600;">${calError ? 'Some or all calendars failed to sync — press R to retry.' : `No upcoming events in the next ${daysAhead} days.`}</div>` : '')}
+    `;
 
     let bodyHtml;
 
@@ -612,23 +614,34 @@ export default {
           </header>
 
           <section class="ov-p-wx-card">
-            <div class="ov-p-wx-top">
-              <div class="ov-p-hero">
-                <div style="flex-shrink:0;">${weatherIconSvg(c.icon, 74)}</div>
+            ${wxOffline ? `
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 4px;">
                 <div>
-                  <div class="ov-p-temp">${c.temp}°</div>
-                  <div class="ov-p-cond">${escapeHtml(c.label)}</div>
-                  <div class="ov-p-hl">H ${c.high}° · L ${c.low}° · Rain ${c.precipProb}%</div>
+                  <div class="ov-p-temp mono">--°</div>
+                  <div class="ov-p-cond">Weather Unavailable</div>
+                  <div class="ov-p-hl">${escapeHtml(wx.warning || 'Open-Meteo unreachable — press R to retry')}</div>
+                </div>
+                <span class="pill-solid">OFFLINE</span>
+              </div>
+            ` : `
+              <div class="ov-p-wx-top">
+                <div class="ov-p-hero">
+                  <div style="flex-shrink:0;">${weatherIconSvg(c.icon, 74)}</div>
+                  <div>
+                    <div class="ov-p-temp">${c.temp}°</div>
+                    <div class="ov-p-cond">${escapeHtml(c.label)}</div>
+                    <div class="ov-p-hl">H ${c.high}° · L ${c.low}° · Rain ${c.precipProb}%</div>
+                  </div>
+                </div>
+                <div class="ov-p-spark">
+                  <div class="section-label">Next 12h · Wind ${c.windSpeed} ${escapeHtml(wx.speedUnit)}</div>
+                  ${miniSparklineSvg(wx.hourly, 232, 72)}
                 </div>
               </div>
-              <div class="ov-p-spark">
-                <div class="section-label">Next 12h · Wind ${c.windSpeed} ${escapeHtml(wx.speedUnit)}</div>
-                ${miniSparklineSvg(wx.hourly, 232, 72)}
+              <div class="ov-p-wx-strip">
+                ${dayChips}
               </div>
-            </div>
-            <div class="ov-p-wx-strip">
-              ${dayChips}
-            </div>
+            `}
           </section>
 
           <section class="ov-p-agenda">
@@ -665,36 +678,45 @@ export default {
           </section>
 
           <aside class="ov-right">
-            <div>
-              <div class="ov-wx-top">
-                <div style="min-width:0;">
-                  <div class="ov-wx-temp">${c.temp}°</div>
-                  <div class="ov-wx-cond">${escapeHtml(c.label)}</div>
-                  <div class="ov-wx-hl">${escapeHtml(wx.locationName)} · H ${c.high}° L ${c.low}°</div>
+            ${wxOffline ? `
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;">
+                <span class="pill-solid" style="align-self:flex-start;">OFFLINE</span>
+                <div class="ov-wx-temp mono">--°</div>
+                <div class="ov-wx-cond">Weather Unavailable</div>
+                <div class="ov-wx-hl">${escapeHtml(wx.warning || 'Open-Meteo unreachable — press R to retry')}</div>
+              </div>
+            ` : `
+              <div>
+                <div class="ov-wx-top">
+                  <div style="min-width:0;">
+                    <div class="ov-wx-temp">${c.temp}°</div>
+                    <div class="ov-wx-cond">${escapeHtml(c.label)}</div>
+                    <div class="ov-wx-hl">${escapeHtml(wx.locationName)} · H ${c.high}° L ${c.low}°</div>
+                  </div>
+                  <div style="flex-shrink:0;">${weatherIconSvg(c.icon, 66)}</div>
                 </div>
-                <div style="flex-shrink:0;">${weatherIconSvg(c.icon, 66)}</div>
+
+                <div class="ov-wx-pills">
+                  <div class="ov-stat-box">
+                    <div class="section-label">Rain Risk</div>
+                    <div class="ov-stat-val mono">${c.precipProb}%</div>
+                  </div>
+                  <div class="ov-stat-box">
+                    <div class="section-label">Wind</div>
+                    <div class="ov-stat-val mono">${c.windSpeed} ${escapeHtml(wx.speedUnit)}</div>
+                  </div>
+                </div>
               </div>
 
-              <div class="ov-wx-pills">
-                <div class="ov-stat-box">
-                  <div class="section-label">Rain Risk</div>
-                  <div class="ov-stat-val mono">${c.precipProb}%</div>
-                </div>
-                <div class="ov-stat-box">
-                  <div class="section-label">Wind</div>
-                  <div class="ov-stat-val mono">${c.windSpeed} ${escapeHtml(wx.speedUnit)}</div>
-                </div>
+              <div class="ov-spark-box">
+                <div class="section-label" style="margin-bottom:2px;">Next 12 Hours</div>
+                ${miniSparklineSvg(wx.hourly, 264, 74)}
               </div>
-            </div>
 
-            <div class="ov-spark-box">
-              <div class="section-label" style="margin-bottom:2px;">Next 12 Hours</div>
-              ${miniSparklineSvg(wx.hourly, 264, 74)}
-            </div>
-
-            <div class="ov-forecast">
-              ${forecastRows}
-            </div>
+              <div class="ov-forecast">
+                ${forecastRows}
+              </div>
+            `}
           </aside>
         </div>
       `;

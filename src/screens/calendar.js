@@ -548,6 +548,7 @@ export default {
     if (hiddenBefore > 0) noteParts.push(`${hiddenBefore} earlier finished`);
     if (hiddenAfter > 0) noteParts.push(`+${hiddenAfter} later today`);
 
+    const calError = calData.status === 'error' || calData.status === 'partial';
     const todayEventsHtml = visibleToday.length > 0
       ? `<div class="event-list">
           ${visibleToday.map((ev) => {
@@ -588,8 +589,8 @@ export default {
         </div>
         ${noteParts.length > 0 ? `<div class="more-note mono">${escapeHtml(noteParts.join(' · '))}</div>` : ''}`
       : `<div class="empty-card dither-soft">
-          <div class="empty-title">${calData.status === 'error' ? 'Calendar sync failed' : todayAllDay.length > 0 ? 'No timed events today' : 'Nothing scheduled today'}</div>
-          <div class="empty-sub">${calData.status === 'error' ? escapeHtml(calData.warning || 'Check iCloud credentials in Settings') : `Press R to sync · ${upcomingByDay.size} upcoming day${upcomingByDay.size === 1 ? '' : 's'} queued`}</div>
+          <div class="empty-title">${calError ? 'Calendar sync failed' : todayAllDay.length > 0 ? 'No timed events today' : 'Nothing scheduled today'}</div>
+          <div class="empty-sub">${calError ? escapeHtml(calData.warning || 'Check iCloud credentials in Settings') : `Press R to sync · ${upcomingByDay.size} upcoming day${upcomingByDay.size === 1 ? '' : 's'} queued`}</div>
         </div>`;
 
     const upGroups = [];
@@ -614,7 +615,7 @@ export default {
     const totalToday = todayAllDay.length + todayTimed.length;
     const badgeText = calData.isDemo
       ? 'DEMO'
-      : calData.status === 'error'
+      : calError
         ? 'ERROR'
         : calData.status === 'cached'
           ? 'CACHED'

@@ -266,6 +266,65 @@ function resolveMonthlyByDays(year, month, byDayStr) {
   return [...daySet].sort((a, b) => a - b);
 }
 
+function resolveByMonthDay(maxD, byMonthDayStr) {
+  const set = new Set();
+  for (const rawNum of byMonthDayStr.split(',')) {
+    const n = Number(rawNum.trim());
+    if (!Number.isFinite(n) || n === 0) continue;
+    const d = n > 0 ? n : maxD + 1 + n;
+    if (d >= 1 && d <= maxD) set.add(d);
+  }
+  return [...set].sort((a, b) => a - b);
+}
+
+function applyBySetPos(items, bySetPosStr) {
+  if (!bySetPosStr || items.length === 0) return items;
+  const chosen = [];
+  const seen = new Set();
+  for (const raw of bySetPosStr.split(',')) {
+    const pos = Number(raw.trim());
+    if (!Number.isFinite(pos) || pos === 0) continue;
+    const idx = pos > 0 ? pos - 1 : items.length + pos;
+    if (idx >= 0 && idx < items.length && !seen.has(idx)) {
+      seen.add(idx);
+      chosen.push(items[idx]);
+    }
+  }
+  return chosen;
+}
+
+/**
+ * Resolve BYDAY across an entire year (used when FREQ=YEARLY has BYDAY without BYMONTH).
+ * Returns sorted [{ mo, d }] pairs.
+ */
+function resolveYearlyByDays(year, byDayStr) {
+  const allDaysInYear = [];
+  for (let mo = 1; mo <= 12; mo++) {
+    const maxD = daysInMonth(year, mo);
+    for (let d = 1; d <= maxD; d++) {
+      allDaysInYear.push({ mo, d, dow: dayOfWeek(year, mo, d) });
+    }
+  }
+
+  const picked = new Map();
+  for (const spec of byDayStr.split(',')) {
+    const m = spec.trim().match(/^(-?\d+)?([A-Z]{2})$/);
+    if (!m) continue;
+    const targetDow = DAY_MAP[m[2]];
+    if (targetDow === undefined) continue;
+
+    const matches = allDaysInYear.filter((x) => x.dow === targetDow);
+    if (m[1]) {
+      const nth = Number(m[1]);
+      const item = nth > 0 ? matches[nth - 1] : matches[matches.length + nth];
+      if (item) picked.set(item.mo * 100 + item.d, { mo: item.mo, d: item.d });
+    } else {
+      for (const item of matches) picked.set(item.mo * 100 + item.d, { mo: item.mo, d: item.d });
+    }
+  }
+  return [...picked.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+}
+
 /**
  * Expand a recurring VEVENT's RRULE into start occurrences overlapping [windowStart, windowEnd].
  */
@@ -365,19 +424,19 @@ function expandRRule(ev, windowStart, windowEnd, defaultTz) {
       const maxD = daysInMonth(y, mo);
 
       let targetDays = [];
-      if (rule.BYDAY) {
+      if (rule.BYDAY && rule.BYMONTHDAY) {
+        const byDaySet = new Set(resolveMonthlyByDays(y, mo, rule.BYDAY));
+        targetDays = resolveByMonthDay(maxD, rule.BYMONTHDAY).filter((d) => byDaySet.has(d));
+      } else if (rule.BYDAY) {
         targetDays = resolveMonthlyByDays(y, mo, rule.BYDAY);
       } else if (rule.BYMONTHDAY) {
-        const set = new Set();
-        for (const rawNum of rule.BYMONTHDAY.split(',')) {
-          const n = Number(rawNum.trim());
-          if (!Number.isFinite(n) || n === 0) continue;
-          const d = n > 0 ? n : maxD + 1 + n;
-          if (d >= 1 && d <= maxD) set.add(d);
-        }
-        targetDays = [...set].sort((a, b) => a - b);
+        targetDays = resolveByMonthDay(maxD, rule.BYMONTHDAY);
       } else if (base.d <= maxD) {
         targetDays = [base.d];
+      }
+
+      if (rule.BYSETPOS) {
+        targetDays = applyBySetPos(targetDays, rule.BYSETPOS);
       }
 
       if (Date.UTC(y, mo - 1, 1) > maxTime + 86400000 * 2) break;
@@ -392,39 +451,57 @@ function expandRRule(ev, windowStart, windowEnd, defaultTz) {
       }
     }
   } else if (freq === 'YEARLY') {
-    const months = rule.BYMONTH
+    const hasByMonth = Boolean(rule.BYMONTH);
+    const months = hasByMonth
       ? [...new Set(rule.BYMONTH.split(',').map((s) => Number(s.trim())).filter((m) => m >= 1 && m <= 12))].sort((a, b) => a - b)
       : [base.mo];
 
-    for (let step = 0; step < 300 && emitted < count; step++) {
+    let stopYearly = false;
+    for (let step = 0; step < 300 && emitted < count && !stopYearly; step++) {
       const y = base.y + step * interval;
       if (Date.UTC(y, 0, 1) > maxTime + 86400000 * 2) break;
 
-      for (const mo of months) {
-        const maxD = daysInMonth(y, mo);
-        let targetDays = [];
-        if (rule.BYDAY) {
-          targetDays = resolveMonthlyByDays(y, mo, rule.BYDAY);
-        } else if (rule.BYMONTHDAY) {
-          const set = new Set();
-          for (const rawNum of rule.BYMONTHDAY.split(',')) {
-            const n = Number(rawNum.trim());
-            const d = n > 0 ? n : maxD + 1 + n;
-            if (d >= 1 && d <= maxD) set.add(d);
+      let yearCandidates = [];
+      if (!hasByMonth && rule.BYDAY) {
+        yearCandidates = resolveYearlyByDays(y, rule.BYDAY);
+        if (rule.BYMONTHDAY) {
+          yearCandidates = yearCandidates.filter(({ mo, d }) => {
+            const allowed = new Set(resolveByMonthDay(daysInMonth(y, mo), rule.BYMONTHDAY));
+            return allowed.has(d);
+          });
+        }
+      } else {
+        for (const mo of months) {
+          const maxD = daysInMonth(y, mo);
+          let targetDays = [];
+          if (rule.BYDAY && rule.BYMONTHDAY) {
+            const byDaySet = new Set(resolveMonthlyByDays(y, mo, rule.BYDAY));
+            targetDays = resolveByMonthDay(maxD, rule.BYMONTHDAY).filter((d) => byDaySet.has(d));
+          } else if (rule.BYDAY) {
+            targetDays = resolveMonthlyByDays(y, mo, rule.BYDAY);
+          } else if (rule.BYMONTHDAY) {
+            targetDays = resolveByMonthDay(maxD, rule.BYMONTHDAY);
+          } else if (base.d <= maxD) {
+            targetDays = [base.d];
           }
-          targetDays = [...set].sort((a, b) => a - b);
-        } else if (base.d <= maxD) {
-          targetDays = [base.d];
+          for (const d of targetDays) yearCandidates.push({ mo, d });
         }
+      }
 
-        for (const targetDay of targetDays) {
-          const occ = makeOcc(y, mo, targetDay);
-          const t = occ.date.getTime();
-          if (t < ev.start.date.getTime()) continue;
-          if (t > maxTime || emitted >= count) break;
-          emitted++;
-          if (t >= minTime) occurrences.push(occ);
+      if (rule.BYSETPOS) {
+        yearCandidates = applyBySetPos(yearCandidates, rule.BYSETPOS);
+      }
+
+      for (const { mo, d: targetDay } of yearCandidates) {
+        const occ = makeOcc(y, mo, targetDay);
+        const t = occ.date.getTime();
+        if (t < ev.start.date.getTime()) continue;
+        if (t > maxTime || emitted >= count) {
+          stopYearly = true;
+          break;
         }
+        emitted++;
+        if (t >= minTime) occurrences.push(occ);
       }
     }
   } else {
@@ -450,7 +527,7 @@ export function parseIcsEvents(icsText, { calendarName = 'Calendar', timezone = 
     if (inAlarm) continue;
 
     if (line === 'BEGIN:VEVENT') {
-      current = { exdateProps: [] };
+      current = { exdateProps: [], rdateProps: [] };
       continue;
     }
     if (line === 'END:VEVENT') {
@@ -474,21 +551,39 @@ export function parseIcsEvents(icsText, { calendarName = 'Calendar', timezone = 
       case 'DTEND': current.dtend = prop; break;
       case 'DURATION': current.duration = prop.value.trim(); break;
       case 'RRULE': current.rrule = prop.value.trim(); break;
+      case 'RDATE': current.rdateProps.push(prop); break;
       case 'RECURRENCE-ID': current.recurrenceId = prop; break;
       case 'EXDATE': current.exdateProps.push(prop); break;
     }
   }
 
+  // Collect master DTSTART timezone per UID so floating RECURRENCE-IDs resolve in the master TZ
+  const masterTzByUid = new Map();
+  for (const raw of rawEvents) {
+    if (raw.uid && !raw.recurrenceId && raw.dtstart) {
+      const s = parseIcsDate(raw.dtstart.value, raw.dtstart.params, timezone);
+      if (s) masterTzByUid.set(raw.uid, s.tz);
+    }
+  }
+
   // Track RECURRENCE-ID overrides so we don't emit duplicates for modified instances
   const overrideKeys = new Set();
+  const overrideDateOnlyKeys = new Set();
   for (const raw of rawEvents) {
     if (raw.recurrenceId && raw.uid) {
-      const rec = parseIcsDate(raw.recurrenceId.value, raw.recurrenceId.params, timezone);
+      const recTz = masterTzByUid.get(raw.uid) || timezone;
+      const rec = parseIcsDate(raw.recurrenceId.value, raw.recurrenceId.params, recTz);
       if (rec) {
         overrideKeys.add(`${raw.uid}::${rec.date.getTime()}`);
         const lp = getLocalParts(rec.date, timezone);
-        overrideKeys.add(`${raw.uid}::${formatYmd(lp.y, lp.mo, lp.d)}`);
-        overrideKeys.add(`${raw.uid}::${rec.ymd}`);
+        const localYmd = formatYmd(lp.y, lp.mo, lp.d);
+        if (rec.allDay) {
+          overrideDateOnlyKeys.add(`${raw.uid}::${rec.ymd}`);
+          overrideDateOnlyKeys.add(`${raw.uid}::${localYmd}`);
+        } else {
+          overrideKeys.add(`${raw.uid}::${localYmd}`);
+          overrideKeys.add(`${raw.uid}::${rec.ymd}`);
+        }
       }
     }
   }
@@ -534,9 +629,10 @@ export function parseIcsEvents(icsText, { calendarName = 'Calendar', timezone = 
 
     const durationMs = Math.max(0, endDate.getTime() - start.date.getTime());
 
-    // Defer EXDATE parsing until start.tz is known; support both timestamp & YYYY-MM-DD matching
+    // Defer EXDATE parsing until start.tz is known; support both timestamp & VALUE=DATE matching
     const exdateMs = new Set();
     const exdateYmds = new Set();
+    const exdateDateOnlyYmds = new Set();
     for (const exProp of raw.exdateProps) {
       for (const item of exProp.value.split(',')) {
         const parsed = parseIcsDate(item, exProp.params, start.tz);
@@ -544,7 +640,12 @@ export function parseIcsEvents(icsText, { calendarName = 'Calendar', timezone = 
           exdateMs.add(parsed.date.getTime());
           exdateYmds.add(parsed.ymd);
           const lp = getLocalParts(parsed.date, timezone);
-          exdateYmds.add(formatYmd(lp.y, lp.mo, lp.d));
+          const localYmd = formatYmd(lp.y, lp.mo, lp.d);
+          exdateYmds.add(localYmd);
+          if (parsed.allDay) {
+            exdateDateOnlyYmds.add(parsed.ymd);
+            exdateDateOnlyYmds.add(localYmd);
+          }
         }
       }
     }
@@ -566,18 +667,41 @@ export function parseIcsEvents(icsText, { calendarName = 'Calendar', timezone = 
       ? expandRRule(evObj, windowStart, windowEnd, timezone)
       : [{ date: start.date, parts: start.parts }];
 
+    // Merge RDATE additions (deduped by start timestamp)
+    if (raw.rdateProps.length > 0) {
+      const seenOccMs = new Set(occs.map((o) => o.date.getTime()));
+      for (const rProp of raw.rdateProps) {
+        for (const item of rProp.value.split(',')) {
+          const parsed = parseIcsDate(item, rProp.params, start.tz);
+          if (parsed && !seenOccMs.has(parsed.date.getTime())) {
+            seenOccMs.add(parsed.date.getTime());
+            occs.push({ date: parsed.date, parts: parsed.parts });
+          }
+        }
+      }
+    }
+
     for (const occ of occs) {
       const occStart = occ.date;
       const occMs = occStart.getTime();
       const occYmd = formatYmd(occ.parts.y, occ.parts.mo, occ.parts.d);
+      const lp = getLocalParts(occStart, timezone);
+      const localYmd = formatYmd(lp.y, lp.mo, lp.d);
 
-      if (exdateMs.has(occMs) || (evObj.allDay && exdateYmds.has(occYmd))) continue;
+      if (
+        exdateMs.has(occMs) ||
+        exdateDateOnlyYmds.has(occYmd) ||
+        exdateDateOnlyYmds.has(localYmd) ||
+        (evObj.allDay && (exdateYmds.has(occYmd) || exdateYmds.has(localYmd)))
+      ) {
+        continue;
+      }
 
-      if (!evObj.isOverride && evObj.rrule) {
-        const lp = getLocalParts(occStart, timezone);
-        const localYmd = formatYmd(lp.y, lp.mo, lp.d);
+      if (!evObj.isOverride && (evObj.rrule || raw.rdateProps.length > 0)) {
         if (
           overrideKeys.has(`${evObj.uid}::${occMs}`) ||
+          overrideDateOnlyKeys.has(`${evObj.uid}::${occYmd}`) ||
+          overrideDateOnlyKeys.has(`${evObj.uid}::${localYmd}`) ||
           (evObj.allDay && (overrideKeys.has(`${evObj.uid}::${occYmd}`) || overrideKeys.has(`${evObj.uid}::${localYmd}`)))
         ) {
           continue;

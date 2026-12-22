@@ -867,30 +867,34 @@ export default {
     const totalToday = todayAllDay.length + todayTimed.length;
     const totalUpcoming = orderedUpcoming.length;
     const c = wx.current;
+    const wxOffline = Boolean(wx.unavailable || !c);
+    const calError = cal.status === 'error' || cal.status === 'partial';
     const tempUnitShort = (wx.tempUnit || '°C').replace('°', '');
 
     const badgeText = (cal.isDemo || wx.isDemo)
       ? 'DEMO'
-      : (cal.status === 'error' || wx.status === 'error')
+      : (calError || wx.status === 'error')
         ? 'ERROR'
         : (cal.status === 'cached' || wx.status === 'cached')
           ? 'CACHED'
           : '';
 
     const nextUpcoming = orderedUpcoming[0] || null;
-    let clearNextText = cal.status === 'error'
+    let clearNextText = calError
       ? (cal.warning || 'Check iCloud / ICS config')
       : `NO EVENTS IN NEXT ${daysAhead}D`;
-    if (nextUpcoming) {
+    if (nextUpcoming && !calError) {
       const delta = diffDaysYmd(todayKey, nextUpcoming.dayKey);
       const when = delta === 1 ? 'TOMORROW' : `IN ${delta}D`;
       clearNextText = `NEXT (${when}): ${nextUpcoming.title}`;
+    } else if (nextUpcoming && calError) {
+      clearNextText = cal.warning || 'Some calendars failed to sync';
     }
 
-    const summaryPill = totalToday > 0
-      ? `${totalToday} TODAY · ${totalUpcoming} UPCOMING`
-      : cal.status === 'error'
-        ? (totalUpcoming > 0 ? `SYNC ERROR · ${totalUpcoming} UPCOMING` : 'CALENDAR SYNC ERROR')
+    const summaryPill = calError
+      ? (totalToday > 0 ? `SYNC ERROR · ${totalToday} TODAY` : totalUpcoming > 0 ? `SYNC ERROR · ${totalUpcoming} UPCOMING` : 'CALENDAR SYNC ERROR')
+      : totalToday > 0
+        ? `${totalToday} TODAY · ${totalUpcoming} UPCOMING`
         : `CLEAR TODAY · ${totalUpcoming} UPCOMING`;
 
     let nextMarked = false;
@@ -974,7 +978,7 @@ export default {
       } else {
         todaySectionHtml = `
           <div class="hm-clear-bar">
-            <span class="hm-clear-left">${cal.status === 'error' ? 'Calendar sync error' : 'Clear schedule today'}</span>
+            <span class="hm-clear-left">${calError ? 'Calendar sync error' : 'Clear schedule today'}</span>
             <span class="hm-clear-next">${escapeHtml(clearNextText)}</span>
           </div>
         `;
@@ -1043,34 +1047,48 @@ export default {
           </header>
 
           <section class="hm-p-wx">
-            <div class="hm-p-wx-top">
-              <div class="hm-p-hero">
-                <div style="flex-shrink:0;">${weatherIconSvg(c.icon, 64)}</div>
-                <div class="hm-p-hero-text">
+            ${wxOffline ? `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 4px;">
+                <div style="min-width:0;">
                   <div class="hm-p-temp-row">
-                    <span class="hm-p-temp">${c.temp}°</span>
+                    <span class="hm-p-temp mono">--°</span>
                     <span class="hm-p-unit">${escapeHtml(tempUnitShort)}</span>
                   </div>
-                  <div class="hm-p-cond">${escapeHtml(c.label)}</div>
-                  <div class="hm-p-hl">Feels ${c.feelsLike}° · H ${c.high}° L ${c.low}°</div>
+                  <div class="hm-p-cond">Weather Unavailable</div>
+                  <div class="hm-p-hl">${escapeHtml(wx.warning || 'Open-Meteo unreachable — press R to retry')}</div>
+                </div>
+                <span class="pill-solid">OFFLINE</span>
+              </div>
+            ` : `
+              <div class="hm-p-wx-top">
+                <div class="hm-p-hero">
+                  <div style="flex-shrink:0;">${weatherIconSvg(c.icon, 64)}</div>
+                  <div class="hm-p-hero-text">
+                    <div class="hm-p-temp-row">
+                      <span class="hm-p-temp">${c.temp}°</span>
+                      <span class="hm-p-unit">${escapeHtml(tempUnitShort)}</span>
+                    </div>
+                    <div class="hm-p-cond">${escapeHtml(c.label)}</div>
+                    <div class="hm-p-hl">Feels ${c.feelsLike}° · H ${c.high}° L ${c.low}°</div>
+                  </div>
+                </div>
+                <div class="hm-p-spark">
+                  <div class="section-label" style="font-size:10px;">Next 12h · Temp &amp; Rain</div>
+                  ${renderTempRainSparkline(wx.hourly, 232, 64, 'hmRainP')}
                 </div>
               </div>
-              <div class="hm-p-spark">
-                <div class="section-label" style="font-size:10px;">Next 12h · Temp &amp; Rain</div>
-                ${renderTempRainSparkline(wx.hourly, 232, 64, 'hmRainP')}
+
+              <div class="hm-p-wx-meta">
+                <span>WIND ${c.windSpeed} ${escapeHtml(wx.speedUnit)} ${escapeHtml(c.windDir)}</span>
+                <span>RAIN ${c.precipProb}%</span>
+                <span>HUM ${c.humidity}%</span>
+                <span>↑${escapeHtml(c.sunrise)} ↓${escapeHtml(c.sunset)}</span>
               </div>
-            </div>
 
-            <div class="hm-p-wx-meta">
-              <span>WIND ${c.windSpeed} ${escapeHtml(wx.speedUnit)} ${escapeHtml(c.windDir)}</span>
-              <span>RAIN ${c.precipProb}%</span>
-              <span>HUM ${c.humidity}%</span>
-              <span>↑${escapeHtml(c.sunrise)} ↓${escapeHtml(c.sunset)}</span>
-            </div>
-
-            <div class="hm-p-wx-days">
-              ${fourDays}
-            </div>
+              <div class="hm-p-wx-days">
+                ${fourDays}
+              </div>
+            `}
           </section>
 
           ${todaySectionHtml}
@@ -1139,7 +1157,7 @@ export default {
                 ${hiddenTimedL > 0 ? `<div class="hm-l-more">+${hiddenTimedL} more today</div>` : ''}
               ` : `
                 <div class="hm-clear-bar" style="padding:6px 10px;margin-bottom:3px;">
-                  <span class="hm-clear-left">${cal.status === 'error' ? 'Calendar sync error' : 'Clear today'}</span>
+                  <span class="hm-clear-left">${calError ? 'Calendar sync error' : 'Clear today'}</span>
                   <span class="hm-clear-next">${escapeHtml(clearNextText)}</span>
                 </div>
               `}
@@ -1164,26 +1182,40 @@ export default {
           </section>
 
           <aside class="hm-l-right">
-            <div class="hm-l-wx-top">
-              <div style="min-width:0;">
-                <div class="hm-p-temp-row">
-                  <span class="hm-l-temp">${c.temp}°</span>
-                  <span class="hm-p-unit">${escapeHtml(tempUnitShort)}</span>
+            ${wxOffline ? `
+              <div class="hm-l-wx-top" style="padding:10px 0;">
+                <div style="min-width:0;">
+                  <div class="hm-p-temp-row">
+                    <span class="hm-l-temp mono">--°</span>
+                    <span class="hm-p-unit">${escapeHtml(tempUnitShort)}</span>
+                  </div>
+                  <div class="hm-l-cond">Weather Unavailable</div>
+                  <div class="hm-l-meta">${escapeHtml(wx.warning || 'Open-Meteo offline')}</div>
                 </div>
-                <div class="hm-l-cond">${escapeHtml(c.label)}</div>
-                <div class="hm-l-meta">H ${c.high}° L ${c.low}° · Rain ${c.precipProb}% · ${c.windSpeed}${escapeHtml(wx.speedUnit)}</div>
+                <span class="pill-solid">OFFLINE</span>
               </div>
-              <div style="flex-shrink:0;">${weatherIconSvg(c.icon, 56)}</div>
-            </div>
+            ` : `
+              <div class="hm-l-wx-top">
+                <div style="min-width:0;">
+                  <div class="hm-p-temp-row">
+                    <span class="hm-l-temp">${c.temp}°</span>
+                    <span class="hm-p-unit">${escapeHtml(tempUnitShort)}</span>
+                  </div>
+                  <div class="hm-l-cond">${escapeHtml(c.label)}</div>
+                  <div class="hm-l-meta">H ${c.high}° L ${c.low}° · Rain ${c.precipProb}% · ${c.windSpeed}${escapeHtml(wx.speedUnit)}</div>
+                </div>
+                <div style="flex-shrink:0;">${weatherIconSvg(c.icon, 56)}</div>
+              </div>
 
-            <div class="hm-l-spark">
-              <div class="section-label" style="font-size:9.5px;margin-bottom:1px;">Next 12h · ↑${escapeHtml(c.sunrise)} ↓${escapeHtml(c.sunset)}</div>
-              ${renderTempRainSparkline(wx.hourly, 276, 56, 'hmRainL')}
-            </div>
+              <div class="hm-l-spark">
+                <div class="section-label" style="font-size:9.5px;margin-bottom:1px;">Next 12h · ↑${escapeHtml(c.sunrise)} ↓${escapeHtml(c.sunset)}</div>
+                ${renderTempRainSparkline(wx.hourly, 276, 56, 'hmRainL')}
+              </div>
 
-            <div class="hm-l-days">
-              ${threeDays}
-            </div>
+              <div class="hm-l-days">
+                ${threeDays}
+              </div>
+            `}
 
             ${renderMiniMonth(lp.y, lp.mo, todayKey, eventDaySet, { showLegend: true })}
           </aside>
