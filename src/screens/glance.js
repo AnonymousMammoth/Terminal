@@ -1,5 +1,5 @@
 /**
- * TRMNL-style "Big Glance" Wall Display Screen.
+ * E-ink "Big Glance" Wall Display Screen.
  * Ultra-bold, high-contrast layout engineered for effortless reading from across a room on a 6" e-ink screen:
  *   - Giant weekday + date header paired with crisp weather icon + current temperature
  *   - 7-day rolling week strip starting today (solid circle on today + up to 3 event dots under busy days)
@@ -11,7 +11,7 @@ import { getCalendarData } from '../lib/icloud-caldav.js';
 import { getLocalParts } from '../lib/ics-parser.js';
 import { getWeatherData } from '../lib/weather.js';
 import { weatherIconSvg } from '../lib/weather-icons.js';
-import { escapeHtml, formatTime, renderTrmnlShell } from '../ui/trmnl-theme.js';
+import { escapeHtml, formatTime, renderEinkShell } from '../ui/eink-theme.js';
 
 function formatYmd(y, mo, d) {
   return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -379,9 +379,14 @@ const GLANCE_CSS = `
     color: #000000;
     flex-shrink: 0;
     white-space: nowrap;
+    min-width: 60px;
+  }
+  .gl-ev-time.is-allday {
+    font-size: 13px;
+    letter-spacing: -0.02em;
   }
   .gl-ev-title {
-    font-size: 29px;
+    font-size: 27.5px;
     font-weight: 900;
     letter-spacing: -0.025em;
     line-height: 1.12;
@@ -392,19 +397,19 @@ const GLANCE_CSS = `
     min-width: 0;
   }
   .gl-day-row.is-multi .gl-ev-title {
-    font-size: 24px;
+    font-size: 23.5px;
   }
   .gl-cal-pill {
     font-family: "JetBrains Mono", monospace;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.03em;
     color: #000000;
     border: 1.8px solid #111111;
     border-radius: 5px;
-    padding: 3px 8px;
-    max-width: 118px;
+    padding: 3px 7px;
+    max-width: 114px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -569,8 +574,9 @@ const GLANCE_CSS = `
   }
   .gl-l-right .gl-day-wk { font-size: 13.5px; }
   .gl-l-right .gl-day-num { font-size: 32px; }
-  .gl-l-right .gl-ev-time { font-size: 14.5px; }
-  .gl-l-right .gl-ev-title { font-size: 21px; }
+  .gl-l-right .gl-ev-time { font-size: 14.5px; min-width: 54px; }
+  .gl-l-right .gl-ev-time.is-allday { font-size: 11.5px; }
+  .gl-l-right .gl-ev-title { font-size: 20.5px; }
   .gl-l-right .gl-day-row.is-multi .gl-ev-title { font-size: 18px; }
   .gl-l-right .gl-cal-pill { font-size: 10.5px; padding: 2px 6px; max-width: 96px; }
 `;
@@ -793,7 +799,7 @@ export default {
       const isMulti = slice.length > 1;
       const linesHtml = slice.map((ev) => {
         const timeBadge = ev.allDay
-          ? ''
+          ? '<span class="gl-ev-time is-allday">ALL DAY</span>'
           : `<span class="gl-ev-time">${escapeHtml(formatTime(ev.start, tz, tf, { compact: true }))}</span>`;
         const spanTag = ev.allDay && ev.daySpan > 1 ? ` (${ev.daySpan}d)` : '';
         return `
@@ -886,7 +892,7 @@ export default {
       `;
     }
 
-    return renderTrmnlShell({
+    return renderEinkShell({
       title: 'Big Glance',
       subtitle: wx.locationName,
       icon: 'glance',

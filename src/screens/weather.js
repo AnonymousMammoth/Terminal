@@ -1,12 +1,12 @@
 /**
- * TRMNL-style Local Weather screen.
+ * E-ink Local Weather screen.
  *   - Portrait  (600x800): Wall-poster layout — Large Hero card -> 4-column metric bar ->
  *                          18-hour temperature + rain SVG chart -> 5-day horizontal forecast rows with range bars.
  *   - Landscape (800x600): Hero + 2x2 metric grid -> 18-hour chart -> 5-day vertical cards.
  */
 import { getWeatherData } from '../lib/weather.js';
 import { weatherIconSvg } from '../lib/weather-icons.js';
-import { escapeHtml, formatTime, renderTrmnlShell } from '../ui/trmnl-theme.js';
+import { escapeHtml, formatTime, renderEinkShell } from '../ui/eink-theme.js';
 
 function renderHourlyChartSvg(hourly, W = 740, H = 136) {
   if (!hourly || hourly.length < 2) return '';
@@ -599,7 +599,7 @@ export default {
       }
     }
 
-    return renderTrmnlShell({
+    return renderEinkShell({
       title: 'Local Weather',
       subtitle: wx.locationName,
       icon: 'weather',

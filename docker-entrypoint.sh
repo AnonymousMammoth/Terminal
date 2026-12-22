@@ -7,8 +7,8 @@ if [ "$(id -u)" -eq 0 ]; then
   PUID="${PUID:-1000}"
   PGID="${PGID:-1000}"
 
-  mkdir -p /app/data /tmp/kindle-trmnl /tmp/xdg-config /tmp/xdg-cache
-  chown -R "${PUID}:${PGID}" /app/data /tmp/kindle-trmnl /tmp/xdg-config /tmp/xdg-cache 2>/dev/null || true
+  mkdir -p /app/data /tmp/kindle-dash /tmp/xdg-config /tmp/xdg-cache
+  chown -R "${PUID}:${PGID}" /app/data /tmp/kindle-dash /tmp/xdg-config /tmp/xdg-cache 2>/dev/null || true
 
   exec setpriv --reuid="$PUID" --regid="$PGID" --clear-groups -- "$@"
 fi

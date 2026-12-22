@@ -1,6 +1,6 @@
 #!/bin/sh
 # ==============================================================================
-# Kindle 3 (FW 3.4.x) & Kindle 4 (FW 4.1.4, B023) — Native TRMNL Client
+# Kindle 3 (FW 3.4.x) & Kindle 4 (FW 4.1.4, B023) — Native KindleDash Client
 # Pure POSIX /bin/sh — zero extra binaries required on the Kindle.
 #
 # Physical controls while running (D-pad adapts automatically to Portrait/Landscape):
@@ -16,18 +16,18 @@ export PATH="/usr/sbin:/usr/bin:/sbin:/bin:$PATH"
 trap '' HUP
 
 BASE_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-PID_FILE="/tmp/trmnl.pid"
-CACHE_DIR="/tmp/trmnl_cache"
-FIFO="/tmp/trmnl_cmd.fifo"
-SYNC_LOCK="/tmp/trmnl_sync.lock"
-LOG_FILE="/tmp/trmnl.log"
-CFG_TMP="/tmp/trmnl_cfg.sh"
+PID_FILE="/tmp/kindledash.pid"
+CACHE_DIR="/tmp/kindledash_cache"
+FIFO="/tmp/kindledash_cmd.fifo"
+SYNC_LOCK="/tmp/kindledash_sync.lock"
+LOG_FILE="/tmp/kindledash.log"
+CFG_TMP="/tmp/kindledash_cfg.sh"
 
 # Prevent duplicate instances BEFORE touching logs or files
 if [ -f "$PID_FILE" ]; then
   OLD_PID="$(cat "$PID_FILE" 2>/dev/null)"
   if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
-    echo "$(date '+%Y-%m-%d %H:%M:%S') [trmnl] Already running (pid=$OLD_PID); ignoring duplicate launch." >> "$LOG_FILE"
+    echo "$(date '+%Y-%m-%d %H:%M:%S') [kindledash] Already running (pid=$OLD_PID); ignoring duplicate launch." >> "$LOG_FILE"
     exit 0
   fi
 fi
@@ -36,7 +36,7 @@ echo $$ > "$PID_FILE"
 : > "$LOG_FILE"
 
 log() {
-  echo "$(date '+%Y-%m-%d %H:%M:%S') [trmnl] $*" >> "$LOG_FILE"
+  echo "$(date '+%Y-%m-%d %H:%M:%S') [kindledash] $*" >> "$LOG_FILE"
 }
 
 trim_log() {
@@ -68,7 +68,7 @@ fi
 WAITFORKEY="$(command -v waitforkey 2>/dev/null || echo /usr/bin/waitforkey)"
 if [ ! -x "$WAITFORKEY" ]; then
   log "FATAL: waitforkey binary not found at $WAITFORKEY"
-  eips 1 38 "TRMNL Error: waitforkey not found!" 2>/dev/null || true
+  eips 1 38 "KINDLEDASH Error: waitforkey not found!" 2>/dev/null || true
   rm -f "$PID_FILE"
   exit 1
 fi
@@ -78,7 +78,7 @@ rm -f "$FIFO"
 rmdir "$SYNC_LOCK" 2>/dev/null || true
 if ! mkfifo "$FIFO" || [ ! -p "$FIFO" ]; then
   log "FATAL: Could not create FIFO $FIFO"
-  eips 1 38 "TRMNL Error: mkfifo failed!" 2>/dev/null || true
+  eips 1 38 "KINDLEDASH Error: mkfifo failed!" 2>/dev/null || true
   rm -f "$PID_FILE"
   exit 1
 fi
@@ -517,7 +517,7 @@ draw_current_screen() {
   if [ ! -f "$PNG_PATH" ]; then
     HAS_DRAWN_IMAGE=0
     eips -c
-    eips 2 2 "Kindle TRMNL - Connecting to NAS..."
+    eips 2 2 "KindleDash - Connecting to NAS..."
     eips 2 4 "URL: $NAS_URL"
     eips 2 6 "Press R to retry, or Home to exit."
     return 1
@@ -549,7 +549,7 @@ draw_current_screen() {
     log "Rendered '$SID' (idx=$CUR_IDX/$SCREEN_COUNT full=$DO_FULL)"
   else
     log "ERROR: eips failed to draw '$PNG_PATH'"
-    eips 1 0 "TRMNL: Display error (press R to retry)" 2>/dev/null || true
+    eips 1 0 "KINDLEDASH: Display error (press R to retry)" 2>/dev/null || true
     return 1
   fi
 }
@@ -557,7 +557,7 @@ draw_current_screen() {
 # ------------------------------------------------------------------------------
 # Startup sequence
 # ------------------------------------------------------------------------------
-log "Starting Kindle 3 TRMNL Dashboard (NAS=$NAS_URL, rot=$ROTATION, refresh=${REFRESH_SECONDS}s, cycle=${CYCLE_SECONDS}s)"
+log "Starting Kindle Wall Dashboard (NAS=$NAS_URL, rot=$ROTATION, refresh=${REFRESH_SECONDS}s, cycle=${CYCLE_SECONDS}s)"
 
 sleep 3
 
@@ -568,7 +568,7 @@ FRAMEWORK_STOPPED=1
 log "Stopped Kindle framework"
 
 eips -c
-eips 2 2 "Starting TRMNL Dashboard..."
+eips 2 2 "Starting KindleDash..."
 eips 2 4 "NAS: $NAS_URL"
 eips 2 6 "Press HOME anytime to return to Kindle."
 
@@ -577,7 +577,7 @@ exec 3<>"$FIFO"
 # Producer 1: Hardware button listener (started BEFORE initial sync so EXIT always works!)
 (
   WF_PID=""
-  TMP_EV="/tmp/trmnl_ev.$$"
+  TMP_EV="/tmp/kindledash_ev.$$"
   trap '[ -n "$WF_PID" ] && kill "$WF_PID" 2>/dev/null; rm -f "$TMP_EV"; exit 0' TERM INT
 
   while true; do
@@ -746,7 +746,7 @@ while IFS= read -r CMD <&3; do
 
       if [ "$HAD_ERROR" = "1" ] && [ "$HAS_DRAWN_IMAGE" -eq 1 ]; then
         if [ "$WAS_FORCE" = "1" ] || [ "$SYNC_FAIL_STREAK" -ge 2 ]; then
-          eips 1 0 "TRMNL SYNC ERR - STALE (Press R)" 2>/dev/null || true
+          eips 1 0 "KINDLEDASH SYNC ERR - STALE (Press R)" 2>/dev/null || true
         fi
       fi
       ;;

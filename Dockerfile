@@ -28,8 +28,8 @@ COPY config.example.json ./
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh && \
-    mkdir -p /app/data /tmp/kindle-trmnl /tmp/xdg-config /tmp/xdg-cache && \
-    chown -R 1000:1000 /app /tmp/kindle-trmnl /tmp/xdg-config /tmp/xdg-cache
+    mkdir -p /app/data /tmp/kindle-dash /tmp/xdg-config /tmp/xdg-cache && \
+    chown -R 1000:1000 /app /tmp/kindle-dash /tmp/xdg-config /tmp/xdg-cache
 
 EXPOSE 8080
 

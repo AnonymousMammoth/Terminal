@@ -1,6 +1,6 @@
 #!/bin/sh
 # ==============================================================================
-# Kindle 3 TRMNL Dashboard Configuration
+# Kindle Wall Dashboard Configuration
 # Edit NAS_URL to match your NAS IP address and port before ejecting the Kindle.
 # Note: Screens, Refresh Interval, Auto-Cycle, and Rotation are synced live from
 #       your NAS Web UI (http://<nas-ip>:8080) — values below are fallback defaults!

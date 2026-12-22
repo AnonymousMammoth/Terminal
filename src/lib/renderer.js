@@ -2,7 +2,7 @@
  * Headless Chromium HTML -> E-Ink PNG renderer.
  * - Uses a clean ephemeral per-job profile (prevents window_placement viewport drift & SingletonLock errors)
  * - Pads Chromium's outer window size beyond 800x600 and crops strictly to (0, 0, width, height) so
- *   `--headless=new` window-chrome offsets never clip the bottom TRMNL bar on macOS or Linux Docker.
+ *   `--headless=new` window-chrome offsets never clip the bottom status bar on macOS or Linux Docker.
  * - Serializes Chromium runs so low-RAM NAS boxes stay cool and lean.
  */
 import crypto from 'node:crypto';
@@ -64,7 +64,7 @@ export function renderHtmlToEinkPng(html, options = {}) {
   return enqueue(async () => {
     const chrome = findChromeBinary();
     const jobId = crypto.randomBytes(8).toString('hex');
-    const tmpRoot = path.join(os.tmpdir(), 'kindle-trmnl');
+    const tmpRoot = path.join(os.tmpdir(), 'kindle-dash');
     const jobDir = path.join(tmpRoot, `job-${jobId}`);
     const profileDir = path.join(jobDir, 'profile');
     const crashDir = path.join(jobDir, 'crashes');

@@ -1,5 +1,5 @@
 /**
- * TRMNL-style "All-in-One" Wall Hub Screen ("One Page to Rule Them All").
+ * E-ink "All-in-One" Wall Hub Screen ("One Page to Rule Them All").
  * Designed to work as your single permanent wall display — combining:
  *   - Date masthead + today/upcoming counters
  *   - Full Local Weather card: current hero, Wind/Rain/Humidity/Daylight bar,
@@ -12,7 +12,7 @@ import { getCalendarData } from '../lib/icloud-caldav.js';
 import { getLocalParts } from '../lib/ics-parser.js';
 import { getWeatherData } from '../lib/weather.js';
 import { weatherIconSvg } from '../lib/weather-icons.js';
-import { escapeHtml, formatTime, renderTrmnlShell } from '../ui/trmnl-theme.js';
+import { escapeHtml, formatTime, renderEinkShell } from '../ui/eink-theme.js';
 
 function formatYmd(y, mo, d) {
   return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -340,6 +340,10 @@ const HOME_CSS = `
     font-weight: 800;
     white-space: nowrap;
   }
+  .hm-time.is-allday {
+    font-size: 13px;
+    letter-spacing: -0.02em;
+  }
   .hm-title {
     font-size: 16.5px;
     font-weight: 800;
@@ -631,9 +635,13 @@ const HOME_CSS = `
     font-size: 13px;
     font-weight: 800;
     color: #111111;
-    width: 52px;
+    width: 56px;
     flex-shrink: 0;
     white-space: nowrap;
+  }
+  .hm-up-time.is-allday {
+    font-size: 11.5px;
+    letter-spacing: -0.02em;
   }
   .hm-up-title {
     font-weight: 800;
@@ -901,11 +909,11 @@ export default {
         : `CLEAR TODAY · ${totalUpcoming} UPCOMING`;
 
     let nextMarked = false;
-    const renderTodayTimedRow = (ev) => {
-      const isPast = ev.end.getTime() < nowMs;
-      const isNow = ev.start.getTime() <= nowMs && ev.end.getTime() >= nowMs;
+    const renderTodayEventRow = (ev) => {
+      const isPast = !ev.allDay && ev.end.getTime() < nowMs;
+      const isNow = !ev.allDay && ev.start.getTime() <= nowMs && ev.end.getTime() >= nowMs;
       let isNext = false;
-      if (!isPast && !isNow && !nextMarked) {
+      if (!ev.allDay && !isPast && !isNow && !nextMarked) {
         isNext = true;
         nextMarked = true;
       }
@@ -915,12 +923,14 @@ export default {
         : isNext
           ? '<span class="pill-outline">NEXT</span>'
           : `<span class="hm-cal-tag">${escapeHtml(ev.calendar)}</span>`;
+      const timeLabel = ev.allDay ? 'ALL DAY' : formatTime(ev.start, tz, tf, { compact: true });
+      const spanTag = ev.allDay && ev.daySpan > 1 ? ` (${ev.daySpan}d)` : '';
 
       return `
         <div class="hm-trow${cls}">
-          <span class="hm-time">${escapeHtml(formatTime(ev.start, tz, tf, { compact: true }))}</span>
+          <span class="hm-time${ev.allDay ? ' is-allday' : ''}">${escapeHtml(timeLabel)}</span>
           <div style="min-width:0;">
-            <div class="hm-title">${escapeHtml(ev.title)}</div>
+            <div class="hm-title">${escapeHtml(ev.title)}${escapeHtml(spanTag)}</div>
             ${ev.location ? `<div class="hm-loc">${escapeHtml(ev.location)}</div>` : ''}
           </div>
           <div>${badge}</div>
@@ -946,24 +956,16 @@ export default {
 
       let todaySectionHtml = '';
       if (totalToday > 0) {
-        const shownAllDay = todayAllDay.slice(0, 2);
-        const extraAllDay = todayAllDay.length - shownAllDay.length;
-        const allDayHtml = todayAllDay.length > 0
-          ? `<div class="hm-allday-row">
-              ${shownAllDay.map((ev) => `
-                <span class="hm-allday-pill">
-                  <span class="hm-allday-tag">ALL DAY</span>
-                  <span class="hm-ellipsis">${escapeHtml(ev.title)}</span>
-                </span>
-              `).join('')}
-              ${extraAllDay > 0 ? `<span class="pill-outline">+${extraAllDay}</span>` : ''}
-            </div>`
-          : '';
-
-        const maxTimed = todayAllDay.length > 0 ? 3 : 4;
-        const { visible: visTimed, hiddenCount } = selectActiveTimed(todayTimed, nowMs, maxTimed);
-        const rightLabel = hiddenCount > 0
-          ? `+${hiddenCount} more today`
+        const maxTodayRows = 4;
+        const maxAllDayRows = todayTimed.length > 0 ? Math.min(2, todayAllDay.length) : Math.min(maxTodayRows, todayAllDay.length);
+        const visAllDay = todayAllDay.slice(0, maxAllDayRows);
+        const hiddenAllDay = todayAllDay.length - visAllDay.length;
+        const maxTimed = Math.max(0, maxTodayRows - visAllDay.length);
+        const { visible: visTimed, hiddenCount: hiddenTimed } = selectActiveTimed(todayTimed, nowMs, maxTimed);
+        const hiddenTotal = hiddenAllDay + hiddenTimed;
+        const visTodayRows = [...visAllDay, ...visTimed];
+        const rightLabel = hiddenTotal > 0
+          ? `+${hiddenTotal} more today`
           : cal.calendars.slice(0, 3).join(' · ');
 
         todaySectionHtml = `
@@ -972,10 +974,7 @@ export default {
               <span class="section-label">Today&rsquo;s Schedule</span>
               <span class="section-label hm-sec-sub">${escapeHtml(rightLabel)}</span>
             </div>
-            ${allDayHtml}
-            ${visTimed.length > 0
-              ? visTimed.map(renderTodayTimedRow).join('')
-              : `<div style="padding:12px 0;font-size:13px;color:#444;font-weight:600;">No timed events today — ${totalUpcoming} upcoming in next ${daysAhead} days.</div>`}
+            ${visTodayRows.map(renderTodayEventRow).join('')}
           </section>
         `;
       } else {
@@ -1016,7 +1015,7 @@ export default {
             <div class="hm-up-day">${escapeHtml(formatDayGroupLabel(dayKey, tomorrowKey))}</div>
             ${take.map((ev) => `
               <div class="hm-up-row">
-                <span class="hm-up-time">${ev.allDay ? 'ALL' : escapeHtml(formatTime(ev.start, tz, tf, { compact: true }))}</span>
+                <span class="hm-up-time${ev.allDay ? ' is-allday' : ''}">${ev.allDay ? 'ALL DAY' : escapeHtml(formatTime(ev.start, tz, tf, { compact: true }))}</span>
                 <span class="hm-up-title">${escapeHtml(ev.title)}${ev.allDay && ev.daySpan > 1 ? ` (${ev.daySpan}d)` : ''}</span>
               </div>
             `).join('')}
@@ -1113,14 +1112,18 @@ export default {
       `;
     } else {
       // Landscape (800x600): Left = Today + Coming Up, Right = Weather + Sparkline + 3-Day + Mini Month
-      const shownAllDay = todayAllDay.slice(0, 1);
-      const maxTimed = totalUpcoming > 0 ? (shownAllDay.length > 0 ? 3 : 4) : 5;
+      const maxTodayRowsL = totalUpcoming > 0 ? 4 : 5;
+      const maxAllDayL = todayTimed.length > 0 ? Math.min(2, todayAllDay.length) : Math.min(maxTodayRowsL, todayAllDay.length);
+      const visAllDayL = todayAllDay.slice(0, maxAllDayL);
+      const hiddenAllDayL = todayAllDay.length - visAllDayL.length;
+      const maxTimed = Math.max(0, maxTodayRowsL - visAllDayL.length);
       const { visible: visTimed, hiddenCount: hiddenTimedL } = selectActiveTimed(todayTimed, nowMs, maxTimed);
+      const hiddenTodayL = hiddenAllDayL + hiddenTimedL;
+      const visTodayRowsL = [...visAllDayL, ...visTimed];
       const todayEstPx = totalToday === 0
         ? 44
-        : (shownAllDay.length > 0 ? 32 : 0)
-          + visTimed.reduce((sum, ev) => sum + (ev.location ? 48 : 34), 0)
-          + (hiddenTimedL > 0 ? 20 : 0);
+        : visTodayRowsL.reduce((sum, ev) => sum + (ev.location ? 48 : 34), 0)
+          + (hiddenTodayL > 0 ? 20 : 0);
       const upcomingSlots = Math.max(2, Math.floor((468 - todayEstPx - 28) / 41));
       const showUpcoming = orderedUpcoming.slice(0, upcomingSlots);
       const hiddenUpcoming = Math.max(0, totalUpcoming - showUpcoming.length);
@@ -1146,17 +1149,8 @@ export default {
             </div>
             <div class="hm-l-list">
               ${totalToday > 0 ? `
-                ${shownAllDay.length > 0 ? `
-                  <div class="hm-allday-row">
-                    <span class="hm-allday-pill">
-                      <span class="hm-allday-tag">ALL DAY</span>
-                      <span class="hm-ellipsis">${escapeHtml(shownAllDay[0].title)}</span>
-                    </span>
-                    ${todayAllDay.length > 1 ? `<span class="pill-outline">+${todayAllDay.length - 1}</span>` : ''}
-                  </div>
-                ` : ''}
-                ${visTimed.map(renderTodayTimedRow).join('')}
-                ${hiddenTimedL > 0 ? `<div class="hm-l-more">+${hiddenTimedL} more today</div>` : ''}
+                ${visTodayRowsL.map(renderTodayEventRow).join('')}
+                ${hiddenTodayL > 0 ? `<div class="hm-l-more">+${hiddenTodayL} more today</div>` : ''}
               ` : `
                 <div class="hm-clear-bar" style="padding:6px 10px;margin-bottom:3px;">
                   <span class="hm-clear-left">${calError ? 'Calendar sync error' : 'Clear today'}</span>
@@ -1225,7 +1219,7 @@ export default {
       `;
     }
 
-    return renderTrmnlShell({
+    return renderEinkShell({
       title: 'All-in-One',
       subtitle: wx.locationName,
       icon: 'home',

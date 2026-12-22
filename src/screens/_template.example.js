@@ -14,7 +14,7 @@
  *   3. Add its `id` to `"screens": [...]` in `config.json`
  *   The Kindle 3 automatically picks up new screens on its next sync — no Kindle edits needed!
  */
-import { escapeHtml, formatTime, renderTrmnlShell } from '../ui/trmnl-theme.js';
+import { escapeHtml, formatTime, renderEinkShell } from '../ui/eink-theme.js';
 
 export default {
   id: 'custom-example',
@@ -33,12 +33,12 @@ export default {
     const bodyHtml = `
       <div style="display:flex;flex-direction:column;justify-content:center;align-items:center;height:100%;gap:10px;border:2px solid #000;border-radius:10px;">
         <span class="pill-solid">PLUGIN TEMPLATE</span>
-        <h1 style="font-size:34px;font-weight:900;">Your New TRMNL Screen</h1>
+        <h1 style="font-size:34px;font-weight:900;">Your New Dashboard Screen</h1>
         <p style="font-size:16px;color:#444;">Edit <code>src/screens/_template.example.js</code> to build any widget you like.</p>
       </div>
     `;
 
-    return renderTrmnlShell({
+    return renderEinkShell({
       title: 'Custom Widget',
       subtitle: 'Template',
       icon: 'overview',

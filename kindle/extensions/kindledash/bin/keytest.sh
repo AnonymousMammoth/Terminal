@@ -23,7 +23,7 @@ sleep 3
 CLEANED=0
 TIMEOUT_PID=""
 WF_PID=""
-TMP_EV="/tmp/trmnl_keytest.$$"
+TMP_EV="/tmp/kindledash_keytest.$$"
 
 cleanup() {
   [ "$CLEANED" -eq 1 ] && return

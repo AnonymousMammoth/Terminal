@@ -1,13 +1,13 @@
-# Kindle 3 TRMNL Dashboard
+# Kindle Wall Dashboard
 
-Turn an old **Kindle 3 Keyboard** (3rd Generation) into a crisp, TRMNL-styled e-ink desk or wall dashboard powered by a lightweight **Docker container on your NAS**.
+Turn an old **Kindle 3 Keyboard** (3rd Generation) or **Kindle 4** (4th Generation) into a crisp e-ink desk or wall dashboard powered by a lightweight **Docker container on your NAS**.
 
 ## Features
 
 - **NAS Web Studio & Live Settings UI (`http://<your-nas-ip>:8080`)**: Preview every screen inside a simulated Kindle 3 bezel, search your city for weather, connect & pick your iCloud calendars, add `.ics` feeds, reorder screens, and switch between **Manual Button Switching** and **Auto-Cycle** right from your browser—no manual JSON editing needed.
 - **All-in-One Wall Hub (`home`) & Dedicated Screens**: Includes a flagship **All-in-One** screen designed to act as your single permanent wall dashboard (live weather + 12h temp/rain sparkline + 4-day outlook + Today's schedule + Mini Month Calendar(s) + Coming Up over the next N days), alongside dedicated **Daily Overview**, **iCloud Calendar**, and **Local Weather** views—plus a 1-click **1-Page Mode** toggle in Display settings.
 - **Portrait & Landscape Modes**: Bespoke **Portrait (`600×800`)** wall-mount layouts and **Landscape (`800×600`)** desk-stand layouts for every screen—switchable in one click from the NAS Web Studio, with automatic D-pad orientation mapping on the Kindle.
-- **Authentic TRMNL E-Ink Aesthetic**: High-contrast screens rendered by headless Chromium and converted to strict **600×800 8-bit grayscale (Color-Type-0, non-interlaced)** PNGs ready for Kindle 3's built-in `eips -g`.
+- **Authentic E-Ink Aesthetic**: High-contrast screens rendered by headless Chromium and converted to strict **600×800 8-bit grayscale (Color-Type-0, non-interlaced)** PNGs ready for Kindle's built-in `eips -g`.
 - **Flexible Switching (Manual or Auto-Cycle)**:
   - **Manual mode (default)**: Stays on whichever screen you choose and flips instantly (<0.5s from local cache) when you press the Kindle's physical page-turn buttons, D-pad, or hotkeys (`H`, `O`, `C`, `W`).
   - **Auto-Cycle mode (optional)**: Toggleable in the NAS Web UI (rotate every 2, 5, 10, 15, or 30 minutes)—and physical buttons still work anytime (press `A` on the Kindle to pause/resume cycling).
@@ -40,11 +40,11 @@ npm test
 
 ### 1. Copy or Clone the Repo to Your NAS
 
-Clone or copy this folder onto your NAS (e.g., `/volume1/docker/kindle-trmnl` on UGREEN / Synology, or `/mnt/user/appdata/kindle-trmnl` on Unraid):
+Clone or copy this folder onto your NAS (e.g., `/volume1/docker/kindle-dash` on UGREEN / Synology, or `/mnt/user/appdata/kindle-dash` on Unraid):
 
 ```bash
-git clone https://github.com/AnonymousMammoth/Terminal.git kindle-trmnl
-cd kindle-trmnl
+git clone https://github.com/AnonymousMammoth/Terminal.git kindle-dash
+cd kindle-dash
 ```
 
 ### 2. Build & Start the Container
@@ -72,30 +72,31 @@ Open **http://`<your-nas-ip>`:8080** in your browser:
 
 ---
 
-## Part 2: Set Up the Kindle 3 Keyboard
+## Part 2: Set Up Your Kindle (Kindle 3 or Kindle 4)
 
 See **[GUIDE_KINDLE3_JAILBREAK.md](./GUIDE_KINDLE3_JAILBREAK.md)** for the complete step-by-step walkthrough:
-1. Checking your Kindle 3 serial prefix (`B006` / `B008` / `B00A`) and firmware (`3.4.3`)
+1. Checking your Kindle 3 serial prefix (`B006` / `B008` / `B00A`) and firmware (`3.4.3`) — or Kindle 4 (`B00E` / `B023`, firmware `4.1.4`)
 2. Connecting to 2.4 GHz WPA2 Wi-Fi
 3. Installing NiLuJe's Jailbreak, MKK, and KUAL
-4. Copying `kindle/extensions/trmnl` onto the Kindle and setting `NAS_URL`
+4. Copying `kindle/extensions/kindledash` onto the Kindle and setting `NAS_URL`
 5. Testing the NAS connection and launching Dashboard Mode
 
 ---
 
-## Physical Controls on the Kindle 3
+## Physical Controls on the Kindle
 
-Once **TRMNL Dashboard** is running (orientation-aware D-pad matches your chosen rotation automatically):
+Once **Kindle Wall Dashboard** is running (orientation-aware D-pad matches your chosen rotation automatically):
 
 | Physical Button | Action |
 |---|---|
 | **Page Next** (left or right side) / **Space** / **D-pad Right** | Next screen (instant from local cache) |
 | **Page Prev** (left or right side) / **D-pad Left** | Previous screen (instant from local cache) |
 | **`H`** | Jump directly to **All-in-One** wall hub |
+| **`G`** | Jump directly to **Big Glance** wall display |
 | **`O`** | Jump directly to **Daily Overview** |
 | **`C`** | Jump directly to **iCloud Calendar** |
 | **`W`** | Jump directly to **Local Weather** |
-| **`A`** | Pause / resume **Auto-Cycle** mode |
+| **`A`** / **`Menu`** | Pause / resume **Auto-Cycle** mode (`A` on Kindle 3, `Menu` on Kindle 4) |
 | **`R`** / **Enter** / **D-pad Center** | Force immediate live sync from NAS |
 | **`Home`** / **`Back`** / **`Q`** | Cleanly exit back to normal Kindle UI |
 

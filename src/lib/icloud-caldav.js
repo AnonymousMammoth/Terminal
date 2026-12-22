@@ -149,7 +149,7 @@ async function davRequest(startUrl, { method, depth = '0', authHeader, body }) {
     const headers = {
       Depth: depth,
       'Content-Type': 'application/xml; charset=utf-8',
-      'User-Agent': 'kindle-trmnl/1.0',
+      'User-Agent': 'kindle-dash/1.0',
     };
     if (authHeader) headers.Authorization = authHeader;
 
@@ -385,7 +385,7 @@ async function fetchPublicIcsFeed(feed, { windowStart, windowEnd, timezone }) {
 
   for (let hop = 0; hop < 5; hop++) {
     const res = await fetch(currentUrl, {
-      headers: { 'User-Agent': 'kindle-trmnl/1.0' },
+      headers: { 'User-Agent': 'kindle-dash/1.0' },
       redirect: 'manual',
       signal: AbortSignal.timeout(15000),
     });

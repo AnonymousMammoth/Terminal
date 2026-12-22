@@ -1,7 +1,7 @@
 services:
-  kindle-trmnl:
+  kindle-dash:
     build: .
-    container_name: kindle-trmnl
+    container_name: kindle-dash
     restart: unless-stopped
     ports:
       - "8080:8080"

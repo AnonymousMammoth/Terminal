@@ -1,5 +1,5 @@
 /**
- * Authentic TRMNL-inspired e-ink CSS design system & page shell.
+ * Clean e-ink CSS design system & page shell.
  * Supports both Portrait (600x800, upright wall mount) and Landscape (800x600) natively,
  * engineered for crisp 16-level grayscale Kindle 3 Pearl e-ink displays.
  */
@@ -102,7 +102,7 @@ function buildBaseCss(width, height, isPortrait) {
       font-variant-numeric: tabular-nums;
     }
 
-    .trmnl-screen {
+    .eink-screen {
       width: ${width}px;
       height: ${height}px;
       display: flex;
@@ -111,7 +111,7 @@ function buildBaseCss(width, height, isPortrait) {
       overflow: hidden;
     }
 
-    .trmnl-content {
+    .eink-content {
       flex: 0 0 ${contentH}px;
       height: ${contentH}px;
       padding: ${padTop}px ${padX}px 14px ${padX}px;
@@ -120,8 +120,8 @@ function buildBaseCss(width, height, isPortrait) {
       flex-direction: column;
     }
 
-    /* Signature TRMNL bottom status bar */
-    .trmnl-bar {
+    /* Bottom e-ink status bar */
+    .eink-bar {
       flex: 0 0 ${barH}px;
       height: ${barH}px;
       border-top: 2px solid #000000;
@@ -301,7 +301,7 @@ function buildBaseCss(width, height, isPortrait) {
   `;
 }
 
-export function renderTrmnlShell({
+export function renderEinkShell({
   title,
   subtitle = '',
   icon = 'overview',
@@ -336,11 +336,11 @@ export function renderTrmnlShell({
   </style>
 </head>
 <body>
-  <div class="trmnl-screen ${isPortrait ? 'is-portrait' : 'is-landscape'}">
-    <main class="trmnl-content">
+  <div class="eink-screen ${isPortrait ? 'is-portrait' : 'is-landscape'}">
+    <main class="eink-content">
       ${bodyHtml}
     </main>
-    <footer class="trmnl-bar">
+    <footer class="eink-bar">
       <div class="bar-left">
         <div class="bar-badge">${badgeIconSvg(icon)}</div>
         <span class="bar-title">${escapeHtml(title)}</span>

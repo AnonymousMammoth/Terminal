@@ -1,5 +1,5 @@
 /**
- * Kindle 3 TRMNL NAS HTTP Server.
+ * Kindle Wall Dashboard NAS HTTP Server.
  * Serves:
  *   GET  /                       -> Interactive Kindle 3 Preview & Settings Studio
  *   GET  /health                 -> Container healthcheck
@@ -332,7 +332,7 @@ export function createServer() {
         try {
           const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en&format=json`;
           const geoRes = await fetch(geoUrl, {
-            headers: { 'User-Agent': 'kindle-trmnl/1.0' },
+            headers: { 'User-Agent': 'kindle-dash/1.0' },
             signal: AbortSignal.timeout(8000),
           });
           if (!geoRes.ok) throw new Error(`Geocoding HTTP ${geoRes.status}`);
@@ -469,7 +469,7 @@ if (isMain) {
   const server = createServer();
   server.listen(cfg.server.port, cfg.server.host, () => {
     console.log('');
-    console.log('  Kindle 3 TRMNL Dashboard Server');
+    console.log('  Kindle Wall Dashboard Server');
     console.log(`  Web Studio:  http://localhost:${cfg.server.port}/`);
     console.log(`  Kindle API:  http://<your-nas-ip>:${cfg.server.port}/api/kindle-settings.txt`);
     console.log(`  Screens:     ${getEnabledScreens(cfg).map((s) => s.id).join(', ')}`);

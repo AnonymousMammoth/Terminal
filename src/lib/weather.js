@@ -207,7 +207,7 @@ export async function getWeatherData(cfg, { force = false } = {}) {
     try {
       const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
       const res = await fetch(url, {
-        headers: { 'User-Agent': 'kindle-trmnl/1.0' },
+        headers: { 'User-Agent': 'kindle-dash/1.0' },
         signal: AbortSignal.timeout(12000),
       });
       if (!res.ok) {

@@ -1,5 +1,5 @@
 /**
- * TRMNL-style Combined Daily Overview screen.
+ * E-ink Combined Daily Overview screen.
  * Blends live Local Weather with BOTH Today's schedule AND upcoming events over the next `daysAhead` days.
  *   - Portrait  (600x800): Wall-poster vertical layout — Big Date -> Weather Hero + 12h Sparkline + 3-Day Strip
  *                          -> Today's Schedule + Coming Up (next N days).
@@ -9,7 +9,7 @@ import { getCalendarData } from '../lib/icloud-caldav.js';
 import { getLocalParts } from '../lib/ics-parser.js';
 import { getWeatherData } from '../lib/weather.js';
 import { weatherIconSvg } from '../lib/weather-icons.js';
-import { escapeHtml, formatTime, renderTrmnlShell } from '../ui/trmnl-theme.js';
+import { escapeHtml, formatTime, renderEinkShell } from '../ui/eink-theme.js';
 
 function formatYmd(y, mo, d) {
   return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -722,7 +722,7 @@ export default {
       `;
     }
 
-    return renderTrmnlShell({
+    return renderEinkShell({
       title: 'Daily Overview',
       subtitle: wx.locationName,
       icon: 'overview',

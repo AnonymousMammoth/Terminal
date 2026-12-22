@@ -70,7 +70,7 @@ async function loadRawHolidayList({ allowRemote = true } = {}) {
 
     try {
       const res = await fetch(GOV_UK_URL, {
-        headers: { 'User-Agent': 'kindle-trmnl/1.0' },
+        headers: { 'User-Agent': 'kindle-dash/1.0' },
         signal: AbortSignal.timeout(6000),
       });
       if (res.ok) {

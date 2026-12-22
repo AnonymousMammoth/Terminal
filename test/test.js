@@ -4,7 +4,7 @@
  *   2. iCloud CalDAV XML parser (CDATA, self-closing tags, single-pass entity + emoji decoding)
  *   3. PNG Color-Type-0 (8-bit grayscale) + crop + 90°/270° rotation math verification
  *   4. Full Chromium -> E-Ink PNG render of Overview, Calendar, and Weather screens
- *   5. Pixel-level verification of bottom TRMNL bar (ensuring zero clipping or wrap-around!)
+ *   5. Pixel-level verification of bottom e-ink status bar (ensuring zero clipping or wrap-around!)
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -239,7 +239,7 @@ function assertBottomBarIntact(pngBuf, screenId, expectedW = 800, expectedH = 60
 
   const barTopY = expectedH - 46;
 
-  // 1. Check .trmnl-bar 2px black border-top across center span
+  // 1. Check .eink-bar 2px black border-top across center span
   const spanStart = 40;
   const spanEnd = expectedW - 40;
   let blackOnDivider = 0;
@@ -249,7 +249,7 @@ function assertBottomBarIntact(pngBuf, screenId, expectedW = 800, expectedH = 60
   const spanLen = spanEnd - spanStart;
   assert.ok(
     blackOnDivider >= spanLen - 10,
-    `${screenId} (${expectedW}x${expectedH}): TRMNL bottom bar divider missing at y=${barTopY} (found ${blackOnDivider}/${spanLen} black px)`
+    `${screenId} (${expectedW}x${expectedH}): E-ink bottom bar divider missing at y=${barTopY} (found ${blackOnDivider}/${spanLen} black px)`
   );
 
   // 2. Check .bar-badge solid black icon box
@@ -528,7 +528,7 @@ async function testServerAndRenders() {
 
     const studioRes = await invokeServer(server, '/');
     assert.equal(studioRes.status, 200);
-    assert.ok(studioRes.body.toString('utf8').includes('Kindle 3 TRMNL Studio'));
+    assert.ok(studioRes.body.toString('utf8').includes('Kindle Wall Dashboard Studio'));
     console.log('✓ Interactive Preview Studio HTML served cleanly');
 
     // 3. Test 1-Page Mode (screens: ["home"]) with Clear Today (UK Bank Holidays only) in Portrait & Landscape

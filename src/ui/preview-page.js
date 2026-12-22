@@ -26,7 +26,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Kindle 3 TRMNL Studio</title>
+  <title>Kindle Wall Dashboard Studio</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -578,7 +578,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
   <div class="shell">
     <header>
       <div class="brand">
-        <h1>Kindle 3 TRMNL Studio</h1>
+        <h1>Kindle Wall Dashboard Studio</h1>
         <span id="modeTag" class="tag"></span>
         <span id="cycleTag" class="tag"></span>
         <span id="sizeTag" class="tag">600×800 · Portrait</span>
@@ -840,7 +840,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
                 <input type="text" id="kindleNasUrl" readonly />
                 <button id="copyNasUrlBtn" type="button">Copy</button>
               </div>
-              <p class="hint">Paste this as <code>NAS_URL</code> inside <code>extensions/trmnl/config.sh</code> on your Kindle 3 USB drive (use your NAS LAN IP, not <code>localhost</code>).</p>
+              <p class="hint">Paste this as <code>NAS_URL</code> inside <code>extensions/kindledash/config.sh</code> on your Kindle 3 USB drive (use your NAS LAN IP, not <code>localhost</code>).</p>
             </div>
 
             <div class="field">

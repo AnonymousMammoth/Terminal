@@ -1,12 +1,12 @@
 /**
- * TRMNL-style iCloud Calendar screen.
+ * E-ink iCloud Calendar screen.
  *   - Portrait  (600x800): Big Date + Today's Agenda on the top 60%, Mini Month Grid + Coming Up
  *                          cleanly balanced side-by-side across the bottom 40%.
  *   - Landscape (800x600): Today's Agenda on left, Mini Month Grid + Coming Up stacked on right.
  */
 import { getCalendarData } from '../lib/icloud-caldav.js';
 import { getLocalParts } from '../lib/ics-parser.js';
-import { escapeHtml, formatTime, renderTrmnlShell } from '../ui/trmnl-theme.js';
+import { escapeHtml, formatTime, renderEinkShell } from '../ui/eink-theme.js';
 
 function formatYmd(y, mo, d) {
   return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -205,6 +205,10 @@ const CALENDAR_CSS = `
     color: #000000;
     white-space: nowrap;
   }
+  .ev-start.is-allday {
+    font-size: 14px;
+    letter-spacing: -0.02em;
+  }
   .ev-end {
     font-size: 12.5px;
     font-weight: 700;
@@ -385,9 +389,13 @@ const CALENDAR_CSS = `
     font-size: 12px;
     font-weight: 800;
     color: #111111;
-    width: 52px;
+    width: 54px;
     flex-shrink: 0;
     white-space: nowrap;
+  }
+  .up-time.is-allday {
+    font-size: 11px;
+    letter-spacing: -0.02em;
   }
   .up-title {
     font-weight: 700;
@@ -460,7 +468,7 @@ const CALENDAR_CSS = `
     margin-bottom: 2px;
   }
   .cal-port-bottom .up-time {
-    width: 48px;
+    width: 54px;
   }
 `;
 
@@ -519,43 +527,34 @@ export default {
       }
     }
 
-    const maxVisibleToday = isPortrait
-      ? (todayAllDay.length > 0 ? 5 : 6)
-      : (todayAllDay.length > 0 ? 5 : 6);
-    const { visible: visibleToday, hiddenBefore, hiddenAfter } = selectVisibleTodayEvents(
+    const maxTotalToday = 6;
+    const maxAllDay = todayTimed.length > 0 ? Math.min(2, todayAllDay.length) : Math.min(maxTotalToday, todayAllDay.length);
+    const visAllDay = todayAllDay.slice(0, maxAllDay);
+    const hiddenAllDay = todayAllDay.length - visAllDay.length;
+    const maxVisibleTimed = Math.max(0, maxTotalToday - visAllDay.length);
+    const { visible: visibleTimed, hiddenBefore, hiddenAfter } = selectVisibleTodayEvents(
       todayTimed,
       nowMs,
-      maxVisibleToday
+      maxVisibleTimed
     );
 
     let nextMarked = false;
-
-    const shownAllDay = todayAllDay.slice(0, 2);
-    const extraAllDay = todayAllDay.length - shownAllDay.length;
-    const allDayHtml = todayAllDay.length > 0
-      ? `<div class="allday-row">
-          ${shownAllDay.map((ev) => `
-            <span class="allday-pill">
-              <span class="allday-tag">ALL DAY</span>
-              <span class="allday-pill-text">${escapeHtml(ev.title)}</span>
-            </span>
-          `).join('')}
-          ${extraAllDay > 0 ? `<span class="pill-outline">+${extraAllDay}</span>` : ''}
-        </div>`
-      : '';
+    const allDayHtml = '';
+    const visibleTodayAll = [...visAllDay, ...visibleTimed];
 
     const noteParts = [];
+    if (hiddenAllDay > 0) noteParts.push(`+${hiddenAllDay} more all-day`);
     if (hiddenBefore > 0) noteParts.push(`${hiddenBefore} earlier finished`);
     if (hiddenAfter > 0) noteParts.push(`+${hiddenAfter} later today`);
 
     const calError = calData.status === 'error' || calData.status === 'partial';
-    const todayEventsHtml = visibleToday.length > 0
+    const todayEventsHtml = visibleTodayAll.length > 0
       ? `<div class="event-list">
-          ${visibleToday.map((ev) => {
-            const isPast = ev.end.getTime() < nowMs;
-            const isNow = ev.start.getTime() <= nowMs && ev.end.getTime() >= nowMs;
+          ${visibleTodayAll.map((ev) => {
+            const isPast = !ev.allDay && ev.end.getTime() < nowMs;
+            const isNow = !ev.allDay && ev.start.getTime() <= nowMs && ev.end.getTime() >= nowMs;
             let isNext = false;
-            if (!isPast && !isNow && !nextMarked) {
+            if (!ev.allDay && !isPast && !isNow && !nextMarked) {
               isNext = true;
               nextMarked = true;
             }
@@ -566,11 +565,15 @@ export default {
                 ? '<span class="pill-outline">NEXT</span>'
                 : '';
 
+            const timeBlock = ev.allDay
+              ? `<span class="ev-start is-allday">ALL DAY</span>${ev.daySpan > 1 ? `<span class="ev-end">${ev.daySpan} days</span>` : ''}`
+              : `<span class="ev-start">${escapeHtml(formatTime(ev.start, tz, tf, { compact: true }))}</span>
+                 <span class="ev-end">${escapeHtml(formatTime(ev.end, tz, tf, { compact: true }))}</span>`;
+
             return `
               <div class="event-row${cls}">
                 <div class="ev-time mono">
-                  <span class="ev-start">${escapeHtml(formatTime(ev.start, tz, tf, { compact: true }))}</span>
-                  <span class="ev-end">${escapeHtml(formatTime(ev.end, tz, tf, { compact: true }))}</span>
+                  ${timeBlock}
                 </div>
                 <div class="ev-rail"><span class="ev-dot"></span></div>
                 <div class="ev-body">
@@ -589,7 +592,7 @@ export default {
         </div>
         ${noteParts.length > 0 ? `<div class="more-note mono">${escapeHtml(noteParts.join(' · '))}</div>` : ''}`
       : `<div class="empty-card dither-soft">
-          <div class="empty-title">${calError ? 'Calendar sync failed' : todayAllDay.length > 0 ? 'No timed events today' : 'Nothing scheduled today'}</div>
+          <div class="empty-title">${calError ? 'Calendar sync failed' : 'Nothing scheduled today'}</div>
           <div class="empty-sub">${calError ? escapeHtml(calData.warning || 'Check iCloud credentials in Settings') : `Press R to sync · ${upcomingByDay.size} upcoming day${upcomingByDay.size === 1 ? '' : 's'} queued`}</div>
         </div>`;
 
@@ -604,7 +607,7 @@ export default {
           <div class="up-day-label">${escapeHtml(formatShortDayHeader(dayKey, tomorrowKey))}</div>
           ${take.map((ev) => `
             <div class="up-item">
-              <span class="up-time">${ev.allDay ? 'ALL' : escapeHtml(formatTime(ev.start, tz, tf, { compact: true }))}</span>
+              <span class="up-time${ev.allDay ? ' is-allday' : ''}">${ev.allDay ? 'ALL DAY' : escapeHtml(formatTime(ev.start, tz, tf, { compact: true }))}</span>
               <span class="up-title">${escapeHtml(ev.title)}</span>
             </div>
           `).join('')}
@@ -667,7 +670,7 @@ export default {
         </div>
       `;
 
-    return renderTrmnlShell({
+    return renderEinkShell({
       title: 'iCloud Calendar',
       subtitle: calData.calendars.slice(0, 3).join(' · '),
       icon: 'calendar',

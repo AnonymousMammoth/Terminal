@@ -1,6 +1,6 @@
-# Kindle 3 Keyboard — Complete Jailbreak & TRMNL Setup Guide
+# Kindle 3 Keyboard — Complete Jailbreak & Dashboard Setup Guide
 
-This guide walks you safely from a stock **Kindle 3 (Kindle Keyboard)** to running the native **TRMNL Dashboard** via KUAL. Every step is reversible, and you can press **Home** anytime to return to normal Kindle mode.
+This guide walks you safely from a stock **Kindle 3 (Kindle Keyboard)** to running the native **Kindle Wall Dashboard** via KUAL. Every step is reversible, and you can press **Home** anytime to return to normal Kindle mode.
 
 ---
 
@@ -73,28 +73,28 @@ Connect your Kindle 3 to your Mac/PC via micro-USB so it mounts as a USB drive (
 
 ---
 
-## Step 5: Install the TRMNL Dashboard Extension
+## Step 5: Install the Kindle Wall Dashboard Extension
 
 While the Kindle is connected via USB:
 
-1. Copy the folder **`kindle/extensions/trmnl`** from this repository into the Kindle's **`extensions/`** folder so the layout looks like:
+1. Copy the folder **`kindle/extensions/kindledash`** from this repository into the Kindle's **`extensions/`** folder so the layout looks like:
    ```text
    <Kindle USB Drive>/
    ├── documents/
    │   └── KUAL-KDK-1.0.azw2
    └── extensions/
-       └── trmnl/
+       └── kindledash/
            ├── config.xml
            ├── menu.json
            ├── config.sh
            └── bin/
                ├── launch.sh
-               ├── trmnl.sh
+               ├── kindledash.sh
                ├── stop.sh
                ├── test_nas.sh
                └── keytest.sh
    ```
-2. Open **`extensions/trmnl/config.sh`** in any text editor and update `NAS_URL` to your NAS IP address and port:
+2. Open **`extensions/kindledash/config.sh`** in any text editor and update `NAS_URL` to your NAS IP address and port:
    ```sh
    NAS_URL="http://192.168.1.50:8080"
    ```
@@ -107,15 +107,15 @@ While the Kindle is connected via USB:
 ## Step 6: Test & Launch!
 
 1. On your Kindle's Home screen, open the book titled **KUAL**.
-2. Select **TRMNL Dashboard → Test NAS Connection**.
+2. Select **Kindle Wall Dashboard → Test NAS Connection**.
    - Look at the bottom two status lines of the KUAL screen: you should see:
      ```text
      NAS OK | Wi-Fi: CONNECTED
      Screens: overview calendar weather
      ```
    - If it says `NAS UNREACHABLE`, double-check your NAS IP/port in `config.sh`, verify the Docker container is reachable from your phone/laptop at `http://<nas-ip>:8080/health`, and verify the Kindle is connected to Wi-Fi.
-3. Select **TRMNL Dashboard → Start Dashboard**.
-   - KUAL closes, the Amazon UI cleanly stops (~3 seconds), and your first TRMNL screen appears cleanly in Portrait (`600×800`) or Landscape (`800×600`)!
+3. Select **Kindle Wall Dashboard → Start Dashboard**.
+   - KUAL closes, the Amazon UI cleanly stops (~3 seconds), and your first dashboard screen appears cleanly in Portrait (`600×800`) or Landscape (`800×600`)!
 4. Try switching screens with the **Page Next / Prev** buttons, **D-pad**, or **`C`** (Calendar) / **`W`** (Weather) / **`O`** (Overview), press **`R`** to force a sync, and press **`Home`** to return cleanly to the normal Kindle UI.
 
 ---
@@ -125,8 +125,8 @@ While the Kindle is connected via USB:
 | Symptom | Cause & Fix |
 |---|---|
 | **KUAL says "This item is not signed by an authorized developer"** | MKK isn't installed or needs the updated MobileRead `developer.keystore` patch for FW 3.4.x. Re-apply Step 4.2. |
-| **Screen stays on "Connecting to NAS..."** | Press **Home** to exit back to Kindle, check Wi-Fi is connected, and run **KUAL → TRMNL Dashboard → Test NAS Connection**. |
+| **Screen stays on "Connecting to NAS..."** | Press **Home** to exit back to Kindle, check Wi-Fi is connected, and run **KUAL → Kindle Wall Dashboard → Test NAS Connection**. |
 | **Image appears sideways or upside-down** | Pick your mounting angle under **Display → Kindle Mounting & Orientation** in the NAS Web UI (`http://<your-nas-ip>:8080`) and press **`R`** on the Kindle to sync immediately. |
-| **Need to inspect Kindle logs** | Runtime logs are stored in RAM at `/tmp/trmnl.log` (not on the USB drive; reset on reboot) and can be viewed over SSH if you install USBNetwork. |
+| **Need to inspect Kindle logs** | Runtime logs are stored in RAM at `/tmp/kindledash.log` (not on the USB drive; reset on reboot) and can be viewed over SSH if you install USBNetwork. |
 | **Kindle seems frozen / unresponsive** | Slide and hold the bottom power switch for **20 seconds** for a hard reboot—everything resets cleanly to normal Kindle mode, since Dashboard Mode makes zero permanent changes to Kindle system files. |
 | **Stock screensaver appeared after touching the power slider** | Flicking the physical power slider triggers a hardware sleep event even when `preventScreenSaver` is enabled. Flick the slider again to wake it, or avoid touching the power switch while mounted. |

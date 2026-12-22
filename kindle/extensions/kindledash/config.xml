@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <extension>
   <information>
-    <name>TRMNL Dashboard</name>
+    <name>Kindle Wall Dashboard</name>
     <version>1.1.0</version>
-    <author>kindle-trmnl</author>
-    <id>kindle-trmnl</id>
+    <author>kindle-dash</author>
+    <id>kindle-dash</id>
   </information>
   <menus>
     <menu type="json" dynamic="false">menu.json</menu>
