@@ -626,7 +626,7 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
               <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
               <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
             </div>
-            <span style="letter-spacing:0.06em;font-size:10.5px;">H · O · C · W · R</span>
+            <span style="letter-spacing:0.06em;font-size:10.5px;">H · G · O · C · W · R</span>
           </div>
         </div>
 
@@ -666,12 +666,13 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
               <label class="lbl">
                 <span>Enabled Screens &amp; Order</span>
                 <span style="display:inline-flex;gap:5px;">
-                  <button id="onePageModeBtn" type="button" class="small" title="Enable only the All-in-One page">1-Page Mode</button>
+                  <button id="onePageGlanceBtn" type="button" class="small" title="Enable only the Big Glance page">1-Page: Glance</button>
+                  <button id="onePageModeBtn" type="button" class="small" title="Enable only the All-in-One page">1-Page: Hub</button>
                   <button id="allScreensBtn" type="button" class="small" title="Enable all screens">All</button>
                 </span>
               </label>
               <div id="screenOrderList" class="screen-list"></div>
-              <p class="hint">Want one permanent wall screen? Click <strong>1-Page Mode</strong> (All-in-One only) then <strong>Save &amp; Refresh</strong>.</p>
+              <p class="hint">Want one permanent wall screen? Click <strong>1-Page: Glance</strong> or <strong>1-Page: Hub</strong> then <strong>Save &amp; Refresh</strong>.</p>
             </div>
 
             <div class="field-row">
@@ -847,8 +848,8 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
               <table class="kbd-table">
                 <tr><td>Page Next / D-pad → / Space</td><td>Next screen (instant from cache)</td></tr>
                 <tr><td>Page Prev / D-pad ←</td><td>Previous screen (instant)</td></tr>
-                <tr><td>H / O / C / W</td><td>Jump to All-in-One / Overview / Calendar / Weather</td></tr>
-                <tr><td>A</td><td>Pause or resume Auto-Cycle mode</td></tr>
+                <tr><td>H / G / O / C / W</td><td>Jump to All-in-One / Big Glance / Overview / Calendar / Weather</td></tr>
+                <tr><td>A / Menu</td><td>Pause or resume Auto-Cycle mode</td></tr>
                 <tr><td>R / Enter / D-pad Center</td><td>Force live sync from NAS right now</td></tr>
                 <tr><td>Home / Back / Q</td><td>Cleanly exit back to normal Kindle UI</td></tr>
               </table>
@@ -1110,16 +1111,19 @@ export function renderPreviewStudioHtml({ screens, allScreens, cfg }) {
       markDirty();
     };
 
-    document.getElementById('onePageModeBtn').onclick = () => {
-      const homeIdx = screenOrderState.findIndex((s) => s.id === 'home');
-      if (homeIdx > 0) {
-        const [homeItem] = screenOrderState.splice(homeIdx, 1);
-        screenOrderState.unshift(homeItem);
+    function activateSingleScreen(targetId) {
+      const idx = screenOrderState.findIndex((s) => s.id === targetId);
+      if (idx > 0) {
+        const [item] = screenOrderState.splice(idx, 1);
+        screenOrderState.unshift(item);
       }
-      screenOrderState.forEach((s) => { s.enabled = (s.id === 'home'); });
+      screenOrderState.forEach((s) => { s.enabled = (s.id === targetId); });
       renderScreenOrderList();
       markDirty();
-    };
+    }
+
+    document.getElementById('onePageGlanceBtn').onclick = () => activateSingleScreen('glance');
+    document.getElementById('onePageModeBtn').onclick = () => activateSingleScreen('home');
 
     document.getElementById('allScreensBtn').onclick = () => {
       screenOrderState.forEach((s) => { s.enabled = true; });

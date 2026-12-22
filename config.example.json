@@ -16,6 +16,7 @@
   },
   "screens": [
     "home",
+    "glance",
     "overview",
     "calendar",
     "weather"

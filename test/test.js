@@ -477,7 +477,7 @@ async function testServerAndRenders() {
     const screensRes = await invokeServer(server, '/api/screens.txt');
     assert.equal(screensRes.status, 200);
     const ids = screensRes.body.toString('utf8').trim().split('\n');
-    assert.deepEqual(ids, ['home', 'overview', 'calendar', 'weather']);
+    assert.deepEqual(ids, ['home', 'glance', 'overview', 'calendar', 'weather']);
 
     // 1. Test Portrait mode (600x800, rotation=0)
     for (const id of ids) {
@@ -562,6 +562,70 @@ async function testServerAndRenders() {
       assert.ok(!offlineHtml.includes('Partly Cloudy'), 'Offline weather must NEVER render fabricated demo conditions');
 
       console.log(`✓ Rendered 1-Page Mode CLEAR-TODAY PORTRAIT home (honest offline weather verified): ${clearPortRes.body.length}B`);
+
+      // Also verify Big Glance in 1-Page Clear-Today mode
+      const glanceClearCfg = path.join(OUT_DIR, 'clear-glance-config.json');
+      fs.writeFileSync(
+        glanceClearCfg,
+        JSON.stringify({
+          display: { orientation: 'portrait', width: 600, height: 800, kindleRotation: 0, timezone: 'Europe/London', timeFormat: '24h' },
+          screens: ['glance'],
+          demoMode: false,
+          weather: { locationName: 'Penryn', latitude: 50.1681, longitude: -5.1042, units: 'metric' },
+          calendar: { daysAhead: 14, ukBankHolidays: true, icloud: { enabled: false }, icsFeeds: [] },
+        }),
+        'utf8'
+      );
+      process.env.CONFIG_PATH = glanceClearCfg;
+      try {
+        const gcRes = await invokeServer(server, '/preview/glance.png?battery=94&charging=1&force=1');
+        assert.equal(gcRes.status, 200);
+        assert.deepEqual(readPngHeader(gcRes.body), { width: 600, height: 800, bitDepth: 8, colorType: 0, interlace: 0 });
+        assertBottomBarIntact(gcRes.body, 'glance-clear-portrait', 600, 800);
+        fs.writeFileSync(path.join(OUT_DIR, 'portrait-glance-clear.png'), gcRes.body);
+
+        // Verify offline weather on Big Glance renders honest --°C OFFLINE (never fabricated 10°C)
+        const gcHtmlRes = await invokeServer(server, '/preview/glance.html');
+        assert.equal(gcHtmlRes.status, 200);
+        const gcHtml = gcHtmlRes.body.toString('utf8');
+        assert.ok(gcHtml.includes('--°C') && gcHtml.includes('OFFLINE'), 'Big Glance must show honest offline weather');
+        assert.ok(!gcHtml.includes('Partly Cloudy'), 'Big Glance must never fabricate demo weather when offline');
+
+        // Verify iCloud partial-error + UK Bank Holidays on Big Glance NEVER silently shows "Nothing scheduled today"
+        const glanceErrCfg = path.join(OUT_DIR, 'err-glance-config.json');
+        fs.writeFileSync(
+          glanceErrCfg,
+          JSON.stringify({
+            display: { orientation: 'portrait', width: 600, height: 800, kindleRotation: 0, timezone: 'Europe/London', timeFormat: '12h' },
+            screens: ['glance'],
+            demoMode: false,
+            weather: { locationName: 'Penryn', latitude: 50.1681, longitude: -5.1042, units: 'metric' },
+            calendar: {
+              daysAhead: 14,
+              ukBankHolidays: true,
+              icloud: { enabled: true, appleId: 'offline-test@icloud.com', appPassword: 'xxxx-xxxx-xxxx-xxxx' },
+              icsFeeds: [],
+            },
+          }),
+          'utf8'
+        );
+        process.env.CONFIG_PATH = glanceErrCfg;
+        try {
+          const errHtmlRes = await invokeServer(server, '/preview/glance.html?force=1');
+          assert.equal(errHtmlRes.status, 200);
+          const errHtml = errHtmlRes.body.toString('utf8');
+          assert.ok(!errHtml.includes('Nothing scheduled today'), 'Big Glance partial/error sync must NEVER say Nothing scheduled today');
+          assert.ok(errHtml.includes('Calendar Sync Error') || errHtml.includes('Sync partial'), 'Big Glance must visibly alert on calendar sync failure');
+          assert.ok(errHtml.includes('chip-error'), 'Big Glance bottom bar must show ERROR chip on sync failure');
+        } finally {
+          try { fs.unlinkSync(glanceErrCfg); } catch {}
+          process.env.CONFIG_PATH = glanceClearCfg;
+        }
+
+        console.log(`✓ Rendered 1-Page Mode CLEAR-TODAY + partial-error PORTRAIT glance: ${gcRes.body.length}B`);
+      } finally {
+        try { fs.unlinkSync(glanceClearCfg); } catch {}
+      }
     } finally {
       process.env.DEMO_MODE = prevDemo;
       process.env.CONFIG_PATH = path.resolve(__dirname, '../config.example.json');

@@ -6,7 +6,7 @@
 # Physical controls while running (D-pad adapts automatically to Portrait/Landscape):
 #   Page Next / Visual Right or Down on D-pad / Space : Next screen (instant)
 #   Page Prev / Visual Left or Up on D-pad            : Previous screen (instant)
-#   H / O / C / W                                     : Jump to All-in-One / Overview / Calendar / Weather
+#   H / G / O / C / W                                 : Jump to All-in-One / Big Glance / Overview / Calendar / Weather
 #   A / Menu (Kindle 4)                               : Pause / resume Auto-Cycle mode
 #   D-pad Center / R / Enter                          : Force live sync from NAS
 #   Home / Back / Q                                   : Exit cleanly back to Kindle UI
@@ -90,8 +90,8 @@ FRAMEWORK_STOPPED=0
 CLEANED=0
 RENDER_COUNT=0
 HAS_DRAWN_IMAGE=0
-SCREENS="home overview calendar weather"
-SCREEN_COUNT=4
+SCREENS="home glance overview calendar weather"
+SCREEN_COUNT=5
 CUR_IDX=1
 AUTO_CYCLE_PAUSED=0
 SYNC_ELAPSED=0
@@ -625,6 +625,7 @@ exec 3<>"$FIFO"
       17)         echo "JUMP weather" >&3 ;;  # W
       24)         echo "JUMP overview" >&3 ;; # O
       35)         echo "JUMP home" >&3 ;;     # H
+      34)         echo "JUMP glance" >&3 ;;   # G
       102|158|16) echo "EXIT" >&3; break ;;   # Home, Back, Q
     esac
   done
@@ -665,10 +666,10 @@ while IFS= read -r CMD <&3; do
       draw_current_screen 1
       ;;
     JUMP\ *)
-      CYCLE_ELAPSED=0
       WANT_ID="${CMD#JUMP }"
       NEW_IDX="$(find_screen_index "$SCREENS" "$WANT_ID")"
       if [ "$NEW_IDX" -gt 0 ]; then
+        CYCLE_ELAPSED=0
         CUR_IDX="$NEW_IDX"
         draw_current_screen 1
       fi

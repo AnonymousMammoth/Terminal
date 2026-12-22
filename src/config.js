@@ -25,7 +25,7 @@ const DEFAULTS = {
     timeFormat: '24h', // '24h' or '12h'
     cycleMinutes: 0, // 0 = manual button switch only; >0 = auto-cycle every N minutes
   },
-  screens: ['home', 'overview', 'calendar', 'weather'],
+  screens: ['home', 'glance', 'overview', 'calendar', 'weather'],
   demoMode: false,
   weather: {
     locationName: 'London',
@@ -337,7 +337,7 @@ export function sanitizeConfigForClient(cfg) {
       timeFormat: cfg.display.timeFormat,
       cycleMinutes: cfg.display.cycleMinutes || 0,
     },
-    screens: Array.isArray(cfg.screens) ? [...cfg.screens] : ['home', 'overview', 'calendar', 'weather'],
+    screens: Array.isArray(cfg.screens) ? [...cfg.screens] : ['home', 'glance', 'overview', 'calendar', 'weather'],
     demoMode: Boolean(cfg.demoMode),
     weather: {
       locationName: cfg.weather.locationName,
@@ -381,7 +381,7 @@ export function sanitizeConfigForClient(cfg) {
  * Reads ONLY from the on-disk file + DEFAULTS (never env-merged loadConfig()),
  * ensuring env-var secrets (ICLOUD_APP_PASSWORD) and DEMO_MODE=true are never leaked to disk.
  */
-export function saveConfigUpdate(payload, validScreenIds = ['home', 'overview', 'calendar', 'weather']) {
+export function saveConfigUpdate(payload, validScreenIds = ['home', 'glance', 'overview', 'calendar', 'weather']) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     throw Object.assign(new Error('Invalid JSON payload'), { statusCode: 400 });
   }
@@ -426,7 +426,7 @@ export function saveConfigUpdate(payload, validScreenIds = ['home', 'overview', 
   const next = {
     server: { ...base.server },
     display: { ...base.display },
-    screens: Array.isArray(base.screens) ? [...base.screens] : ['home', 'overview', 'calendar', 'weather'],
+    screens: Array.isArray(base.screens) ? [...base.screens] : ['home', 'glance', 'overview', 'calendar', 'weather'],
     demoMode: Boolean(base.demoMode),
     weather: { ...base.weather },
     calendar: {
