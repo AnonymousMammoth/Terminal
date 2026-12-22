@@ -1,4 +1,6 @@
-# Local secrets & user configuration (NEVER commit to public repo!)
+# Local secrets, personal ops docs & host-specific overrides (NEVER commit to public repo!)
+AGENTS.md
+docker-compose.override.yml
 config.json
 config.json.tmp*
 data/*
