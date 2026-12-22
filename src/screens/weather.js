@@ -278,13 +278,13 @@ const WEATHER_CSS = `
     min-width: 0;
   }
   .wx-p-temp {
-    font-size: 68px;
+    font-size: 72px;
     font-weight: 900;
     letter-spacing: -0.04em;
     line-height: 0.9;
   }
   .wx-p-cond {
-    font-size: 19px;
+    font-size: 21px;
     font-weight: 800;
     margin-top: 5px;
     white-space: nowrap;
@@ -292,9 +292,9 @@ const WEATHER_CSS = `
     text-overflow: ellipsis;
   }
   .wx-p-sub {
-    font-size: 13px;
-    font-weight: 600;
-    color: #444444;
+    font-size: 14px;
+    font-weight: 700;
+    color: #222222;
     margin-top: 2px;
   }
   .wx-p-metrics {
@@ -307,7 +307,12 @@ const WEATHER_CSS = `
     min-height: 76px;
   }
   .wx-p-metrics .metric-val {
-    font-size: 17.5px;
+    font-size: 19px;
+  }
+  .wx-p-metrics .metric-sub {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #222222;
   }
   .wx-p-days {
     border: 2px solid #000000;
@@ -318,12 +323,12 @@ const WEATHER_CSS = `
   }
   .wx-p-day-row {
     display: grid;
-    grid-template-columns: 58px 32px 1fr 44px 42px 84px 42px;
+    grid-template-columns: 60px 32px 1fr 44px 44px 78px 44px;
     align-items: center;
-    gap: 7px;
-    padding: 8px 14px;
-    border-bottom: 1px solid #D4D4D4;
-    font-size: 13.5px;
+    gap: 6px;
+    padding: 7.5px 13px;
+    border-bottom: 1px solid #CCCCCC;
+    font-size: 14.5px;
   }
   .wx-p-loc-pill {
     max-width: 155px;
@@ -336,9 +341,9 @@ const WEATHER_CSS = `
   .wx-p-day-row.is-today { background: #F4F4F4; }
   .wx-p-day-name { font-weight: 800; }
   .wx-p-day-cond {
-    font-size: 13px;
-    font-weight: 600;
-    color: #333333;
+    font-size: 14px;
+    font-weight: 700;
+    color: #222222;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

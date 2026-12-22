@@ -200,15 +200,15 @@ const CALENDAR_CSS = `
     line-height: 1.2;
   }
   .ev-start {
-    font-size: 14.5px;
+    font-size: 16px;
     font-weight: 800;
     color: #000000;
     white-space: nowrap;
   }
   .ev-end {
-    font-size: 11.5px;
-    font-weight: 600;
-    color: #555555;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #333333;
     margin-top: 2px;
     white-space: nowrap;
   }
@@ -235,8 +235,8 @@ const CALENDAR_CSS = `
     gap: 8px;
   }
   .ev-title {
-    font-size: 15.5px;
-    font-weight: 700;
+    font-size: 17px;
+    font-weight: 800;
     color: #000000;
     white-space: nowrap;
     overflow: hidden;
@@ -247,9 +247,9 @@ const CALENDAR_CSS = `
     align-items: center;
     gap: 8px;
     margin-top: 3px;
-    font-size: 12.5px;
-    color: #444444;
-    font-weight: 500;
+    font-size: 13px;
+    color: #222222;
+    font-weight: 600;
   }
   .ev-loc {
     white-space: nowrap;
@@ -327,8 +327,8 @@ const CALENDAR_CSS = `
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 800;
     position: relative;
   }
   .cal-cell.today span {
@@ -365,32 +365,32 @@ const CALENDAR_CSS = `
   .up-day-group { margin-bottom: 8px; }
   .up-day-label {
     font-family: "JetBrains Mono", monospace;
-    font-size: 10.5px;
+    font-size: 11.5px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: #222222;
+    color: #111111;
     margin-bottom: 4px;
   }
   .up-item {
     display: flex;
     align-items: baseline;
     gap: 8px;
-    font-size: 12.8px;
+    font-size: 14px;
     line-height: 1.35;
     margin-bottom: 3px;
   }
   .up-time {
     font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    font-weight: 700;
-    color: #333333;
-    width: 50px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #111111;
+    width: 52px;
     flex-shrink: 0;
     white-space: nowrap;
   }
   .up-title {
-    font-weight: 600;
+    font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -430,7 +430,7 @@ const CALENDAR_CSS = `
     font-size: 38px;
   }
   .cal-port-top .ev-title {
-    font-size: 15.5px;
+    font-size: 17px;
   }
   .cal-port-top .event-row {
     padding-top: 7.5px;

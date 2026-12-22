@@ -133,9 +133,9 @@ function renderTempRainSparkline(hourly, W = 232, H = 64, patternId = 'hmRainHat
   const slice = (hourly || []).slice(0, 12);
   if (slice.length < 2) return '';
 
-  const padX = 16;
-  const padT = 16;
-  const padB = 16;
+  const padX = 18;
+  const padT = 18;
+  const padB = 18;
   const plotW = W - padX * 2;
   const plotH = H - padT - padB;
   const temps = slice.map((h) => h.temp);
@@ -153,7 +153,7 @@ function renderTempRainSparkline(hourly, W = 232, H = 64, patternId = 'hmRainHat
       const bh = Math.max(3, Math.round((h.precipProb / 100) * (plotH * 0.72)));
       const x = xAt(i) - barW / 2;
       const y = padT + plotH - bh;
-      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${bh}" rx="1.5" fill="url(#${patternId})" stroke="#666666" stroke-width="0.7"/>`;
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${bh}" rx="1.5" fill="url(#${patternId})" stroke="#555555" stroke-width="0.8"/>`;
     })
     .join('');
 
@@ -165,9 +165,9 @@ function renderTempRainSparkline(hourly, W = 232, H = 64, patternId = 'hmRainHat
       const x = xAt(i);
       const y = yAt(slice[i].temp);
       return `
-        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="#FFFFFF" stroke="#000000" stroke-width="2.1"/>
-        <text x="${x.toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" fill="#000000" font-family="Inter, sans-serif">${slice[i].temp}°</text>
-        <text x="${x.toFixed(1)}" y="${H - 2}" text-anchor="middle" font-size="9" font-weight="700" fill="#444444" font-family="JetBrains Mono, monospace">${escapeHtml(slice[i].shortLabel)}</text>
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="#FFFFFF" stroke="#000000" stroke-width="2.3"/>
+        <text x="${x.toFixed(1)}" y="${(y - 7).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#000000" font-family="Inter, sans-serif">${slice[i].temp}°</text>
+        <text x="${x.toFixed(1)}" y="${H - 2}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#222222" font-family="JetBrains Mono, monospace">${escapeHtml(slice[i].shortLabel)}</text>
       `;
     })
     .join('');
@@ -180,9 +180,9 @@ function renderTempRainSparkline(hourly, W = 232, H = 64, patternId = 'hmRainHat
           <circle cx="1.5" cy="1.5" r="0.8" fill="#555555"/>
         </pattern>
       </defs>
-      <line x1="${padX}" y1="${padT + plotH}" x2="${W - padX}" y2="${padT + plotH}" stroke="#BDBDBD" stroke-width="1"/>
+      <line x1="${padX}" y1="${padT + plotH}" x2="${W - padX}" y2="${padT + plotH}" stroke="#999999" stroke-width="1.2"/>
       ${rainBars}
-      <polyline points="${pts}" fill="none" stroke="#000000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="${pts}" fill="none" stroke="#000000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
       ${labels}
     </svg>
   `;
@@ -194,9 +194,9 @@ const HOME_CSS = `
     display: block;
   }
 
-  /* ===== Mini Month (compact, fits 6-week months cleanly in <= 178px) ===== */
+  /* ===== Mini Month (compact, fits 6-week months cleanly in <= 186px) ===== */
   .hm-month {
-    border: 1.5px solid #000000;
+    border: 1.6px solid #000000;
     border-radius: 8px;
     padding: 6px 8px 6px 8px;
   }
@@ -207,16 +207,16 @@ const HOME_CSS = `
     margin-bottom: 4px;
   }
   .hm-month-title {
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 800;
     letter-spacing: -0.01em;
   }
   .hm-month-key {
     font-family: "JetBrains Mono", monospace;
-    font-size: 9px;
-    font-weight: 700;
-    color: #555555;
-    letter-spacing: 0.04em;
+    font-size: 10px;
+    font-weight: 800;
+    color: #333333;
+    letter-spacing: 0.03em;
   }
   .hm-cal-grid {
     display: grid;
@@ -225,47 +225,47 @@ const HOME_CSS = `
   }
   .hm-cal-wk {
     font-family: "JetBrains Mono", monospace;
-    font-size: 9.5px;
-    font-weight: 700;
-    color: #555555;
+    font-size: 11px;
+    font-weight: 800;
+    color: #222222;
     padding-bottom: 3px;
-    border-bottom: 1px solid #DCDCDC;
-    margin-bottom: 3px;
+    border-bottom: 1.2px solid #CCCCCC;
+    margin-bottom: 2px;
   }
   .hm-cal-days {
     row-gap: 1px;
   }
   .hm-cal-cell {
-    height: 20.5px;
+    height: 21px;
     padding-bottom: 2px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
-    font-weight: 700;
+    font-size: 13px;
+    font-weight: 800;
     position: relative;
   }
   .hm-cal-cell.today {
     padding-bottom: 0;
   }
   .hm-cal-cell.today span {
-    width: 18px;
-    height: 18px;
-    line-height: 18px;
+    width: 20px;
+    height: 20px;
+    line-height: 20px;
     border-radius: 50%;
     background: #000000;
     color: #FFFFFF;
     font-weight: 800;
-    font-size: 10.5px;
+    font-size: 12px;
   }
   .hm-cal-dot {
-    width: 3.5px;
-    height: 3.5px;
+    width: 4px;
+    height: 4px;
     border-radius: 50%;
     background: #000000;
     position: absolute;
-    bottom: 0.5px;
+    bottom: 0;
   }
 
   /* ===== Shared Today & Upcoming rows ===== */
@@ -294,22 +294,22 @@ const HOME_CSS = `
   .hm-allday-pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     background: #000000;
     color: #FFFFFF;
-    padding: 3px 8px;
+    padding: 3.5px 9px;
     border-radius: 4px;
-    font-size: 11.5px;
+    font-size: 13px;
     font-weight: 700;
     min-width: 0;
     max-width: 100%;
   }
   .hm-allday-tag {
     font-family: "JetBrains Mono", monospace;
-    font-size: 9.5px;
-    font-weight: 700;
-    border-right: 1px solid #666666;
-    padding-right: 5px;
+    font-size: 10.5px;
+    font-weight: 800;
+    border-right: 1px solid #777777;
+    padding-right: 6px;
     flex-shrink: 0;
   }
   .hm-ellipsis {
@@ -319,38 +319,38 @@ const HOME_CSS = `
   }
   .hm-trow {
     display: grid;
-    grid-template-columns: 62px 1fr auto;
+    grid-template-columns: 72px 1fr auto;
     align-items: center;
     gap: 8px;
-    padding: 6px 0;
-    border-bottom: 1px solid #DCDCDC;
+    padding: 5.5px 0;
+    border-bottom: 1px solid #CCCCCC;
   }
   .hm-trow:last-child { border-bottom: none; }
   .hm-trow.is-now {
-    background: #F1F1F1;
+    background: #F0F0F0;
     margin: 2px 0;
-    padding: 6px 8px;
+    padding: 5.5px 8px;
     border-radius: 6px;
     border-bottom-color: transparent;
   }
-  .hm-trow.is-past { opacity: 0.48; }
+  .hm-trow.is-past { opacity: 0.52; }
   .hm-time {
     font-family: "JetBrains Mono", monospace;
-    font-size: 12.5px;
+    font-size: 14.5px;
     font-weight: 800;
     white-space: nowrap;
   }
   .hm-title {
-    font-size: 14.5px;
-    font-weight: 700;
+    font-size: 16.5px;
+    font-weight: 800;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .hm-loc {
-    font-size: 11px;
-    font-weight: 500;
-    color: #444444;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #222222;
     margin-top: 1px;
     white-space: nowrap;
     overflow: hidden;
@@ -358,14 +358,14 @@ const HOME_CSS = `
   }
   .hm-cal-tag {
     font-family: "JetBrains Mono", monospace;
-    font-size: 9.5px;
-    font-weight: 700;
+    font-size: 10.5px;
+    font-weight: 800;
     text-transform: uppercase;
-    color: #333333;
-    padding: 1.5px 5px;
-    border: 1.2px solid #777777;
+    color: #111111;
+    padding: 2px 5.5px;
+    border: 1.3px solid #555555;
     border-radius: 3px;
-    max-width: 96px;
+    max-width: 104px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -377,13 +377,13 @@ const HOME_CSS = `
     justify-content: space-between;
     gap: 10px;
     background: #F4F4F4;
-    border: 1.5px solid #000000;
+    border: 1.8px solid #000000;
     border-radius: 8px;
     padding: 7px 12px;
     flex-shrink: 0;
   }
   .hm-clear-left {
-    font-size: 12.5px;
+    font-size: 14.5px;
     font-weight: 800;
     color: #000000;
     white-space: nowrap;
@@ -391,9 +391,9 @@ const HOME_CSS = `
   }
   .hm-clear-next {
     font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    font-weight: 700;
-    color: #333333;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #111111;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -417,15 +417,15 @@ const HOME_CSS = `
     flex-shrink: 0;
   }
   .hm-p-kicker {
-    font-size: 11.5px;
+    font-size: 13px;
     font-weight: 800;
-    letter-spacing: 0.09em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #333333;
+    color: #111111;
     margin-bottom: 2px;
   }
   .hm-p-date {
-    font-size: 32px;
+    font-size: 35px;
     font-weight: 900;
     letter-spacing: -0.03em;
     line-height: 1;
@@ -437,16 +437,16 @@ const HOME_CSS = `
     align-items: flex-end;
     gap: 4px;
     flex-shrink: 0;
-    max-width: 230px;
+    max-width: 245px;
   }
   .hm-p-loc {
-    max-width: 220px;
+    max-width: 235px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .hm-p-wx {
-    border: 2px solid #000000;
+    border: 2.2px solid #000000;
     border-radius: 10px;
     padding: 9px 13px 8px 13px;
     display: flex;
@@ -475,18 +475,18 @@ const HOME_CSS = `
     gap: 4px;
   }
   .hm-p-temp {
-    font-size: 48px;
+    font-size: 54px;
     font-weight: 900;
     letter-spacing: -0.04em;
-    line-height: 0.92;
+    line-height: 0.9;
   }
   .hm-p-unit {
-    font-size: 16px;
-    font-weight: 700;
-    color: #444444;
+    font-size: 18px;
+    font-weight: 800;
+    color: #222222;
   }
   .hm-p-cond {
-    font-size: 14.5px;
+    font-size: 16.5px;
     font-weight: 800;
     margin-top: 3px;
     white-space: nowrap;
@@ -494,44 +494,44 @@ const HOME_CSS = `
     text-overflow: ellipsis;
   }
   .hm-p-hl {
-    font-size: 11.5px;
-    font-weight: 600;
-    color: #444444;
+    font-size: 13px;
+    font-weight: 700;
+    color: #222222;
     margin-top: 2px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .hm-p-spark {
-    border-left: 1.5px solid #D4D4D4;
+    border-left: 1.5px solid #CCCCCC;
     padding-left: 10px;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 1px;
   }
   .hm-p-wx-meta {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    border-top: 1px solid #DCDCDC;
+    gap: 6px;
+    border-top: 1.2px solid #CCCCCC;
     padding-top: 5px;
     font-family: "JetBrains Mono", monospace;
-    font-size: 10.5px;
-    font-weight: 700;
-    color: #222222;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #000000;
     white-space: nowrap;
   }
   .hm-p-wx-days {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 6px;
-    border-top: 1.5px solid #000000;
+    border-top: 1.8px solid #000000;
     padding-top: 7px;
   }
   .hm-p-dchip {
     background: #F4F4F4;
-    border: 1.2px solid #CCCCCC;
+    border: 1.4px solid #BBBBBB;
     border-radius: 6px;
     padding: 4px 7px;
     display: flex;
@@ -543,7 +543,7 @@ const HOME_CSS = `
     align-items: center;
     justify-content: space-between;
     gap: 3px;
-    font-size: 11.5px;
+    font-size: 13px;
     font-weight: 800;
   }
   .hm-p-dchip-bot {
@@ -551,13 +551,13 @@ const HOME_CSS = `
     align-items: center;
     justify-content: space-between;
     font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
+    font-size: 12.5px;
     font-weight: 800;
   }
   .hm-p-drain {
-    font-size: 9.5px;
-    font-weight: 700;
-    color: #444444;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #222222;
   }
   .hm-p-today {
     flex: 1 1 0;
@@ -568,10 +568,10 @@ const HOME_CSS = `
   }
   .hm-p-bottom {
     border-top: 2.5px solid #000000;
-    padding-top: 10px;
+    padding-top: 9px;
     display: grid;
-    grid-template-columns: 228px 1fr;
-    gap: 14px;
+    grid-template-columns: 222px 1fr;
+    gap: 13px;
     overflow: hidden;
   }
   .hm-p-bottom.is-busy {
@@ -585,12 +585,12 @@ const HOME_CSS = `
   .hm-p-months {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     overflow: hidden;
   }
   .hm-p-upcoming {
-    border-left: 1.5px solid #CCCCCC;
-    padding-left: 13px;
+    border-left: 1.5px solid #BBBBBB;
+    padding-left: 12px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -601,59 +601,62 @@ const HOME_CSS = `
     align-items: center;
     justify-content: space-between;
     padding-bottom: 4px;
-    border-bottom: 1.5px solid #000000;
-    margin-bottom: 6px;
+    border-bottom: 1.8px solid #000000;
+    margin-bottom: 7px;
     flex-shrink: 0;
   }
   .hm-up-group {
-    margin-bottom: 5px;
+    margin-bottom: 7px;
   }
   .hm-up-group:last-child { margin-bottom: 0; }
   .hm-up-day {
     font-family: "JetBrains Mono", monospace;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 800;
-    letter-spacing: 0.04em;
-    color: #222222;
+    letter-spacing: 0.03em;
+    color: #111111;
     margin-bottom: 2px;
   }
   .hm-up-row {
     display: flex;
     align-items: baseline;
-    gap: 7px;
-    font-size: 12.5px;
+    gap: 8px;
+    font-size: 15.5px;
     line-height: 1.32;
-    margin-bottom: 2px;
+    margin-bottom: 3px;
   }
   .hm-up-row:last-child { margin-bottom: 0; }
   .hm-up-time {
     font-family: "JetBrains Mono", monospace;
-    font-size: 10.5px;
-    font-weight: 700;
-    color: #333333;
-    width: 44px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #111111;
+    width: 52px;
     flex-shrink: 0;
     white-space: nowrap;
   }
   .hm-up-title {
-    font-weight: 700;
+    font-weight: 800;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     flex: 1;
     min-width: 0;
   }
-  .hm-up-cal {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 9px;
-    font-weight: 700;
-    color: #555555;
-    text-transform: uppercase;
-    flex-shrink: 0;
-    max-width: 68px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .hm-p-bottom.is-clear .hm-up-group {
+    margin-bottom: 10px;
+  }
+  .hm-p-bottom.is-clear .hm-up-day {
+    font-size: 13px;
+    margin-bottom: 3px;
+  }
+  .hm-p-bottom.is-clear .hm-up-row {
+    font-size: 16.5px;
+    margin-bottom: 4px;
+  }
+  .hm-p-bottom.is-clear .hm-up-time {
+    font-size: 13.5px;
+    width: 56px;
   }
 
   /* ===== Landscape (800x600 Wall Hub) ===== */
@@ -985,15 +988,15 @@ export default {
       }
 
       // Pixel-budgeted Coming Up groups so nothing clips at the bottom border
-      const availUpPx = totalToday > 0 ? 184 : 362;
+      const availUpPx = totalToday > 0 ? 176 : 336;
       let usedPx = 0;
       let shownUpcomingCount = 0;
       const upGroupsHtml = [];
 
       for (const [dayKey, evs] of sortedDays) {
-        const headerCost = 16;
-        const rowCost = 19;
-        const groupGap = upGroupsHtml.length > 0 ? 6 : 0;
+        const headerCost = totalToday > 0 ? 19 : 22;
+        const rowCost = totalToday > 0 ? 24 : 27;
+        const groupGap = upGroupsHtml.length > 0 ? (totalToday > 0 ? 7 : 10) : 0;
         if (usedPx + groupGap + headerCost + rowCost > availUpPx) break;
 
         usedPx += groupGap + headerCost;
@@ -1015,7 +1018,6 @@ export default {
               <div class="hm-up-row">
                 <span class="hm-up-time">${ev.allDay ? 'ALL' : escapeHtml(formatTime(ev.start, tz, tf, { compact: true }))}</span>
                 <span class="hm-up-title">${escapeHtml(ev.title)}${ev.allDay && ev.daySpan > 1 ? ` (${ev.daySpan}d)` : ''}</span>
-                ${totalToday === 0 ? `<span class="hm-up-cal">${escapeHtml(ev.calendar)}</span>` : ''}
               </div>
             `).join('')}
           </div>
@@ -1073,8 +1075,8 @@ export default {
                   </div>
                 </div>
                 <div class="hm-p-spark">
-                  <div class="section-label" style="font-size:10px;">Next 12h · Temp &amp; Rain</div>
-                  ${renderTempRainSparkline(wx.hourly, 232, 64, 'hmRainP')}
+                  <div class="section-label" style="font-size:11px;">Next 12h · Temp &amp; Rain</div>
+                  ${renderTempRainSparkline(wx.hourly, 232, 68, 'hmRainP')}
                 </div>
               </div>
 
@@ -1115,11 +1117,11 @@ export default {
       const maxTimed = totalUpcoming > 0 ? (shownAllDay.length > 0 ? 3 : 4) : 5;
       const { visible: visTimed, hiddenCount: hiddenTimedL } = selectActiveTimed(todayTimed, nowMs, maxTimed);
       const todayEstPx = totalToday === 0
-        ? 40
-        : (shownAllDay.length > 0 ? 30 : 0)
-          + visTimed.reduce((sum, ev) => sum + (ev.location ? 44 : 31), 0)
-          + (hiddenTimedL > 0 ? 18 : 0);
-      const upcomingSlots = Math.max(2, Math.floor((472 - todayEstPx - 26) / 38));
+        ? 44
+        : (shownAllDay.length > 0 ? 32 : 0)
+          + visTimed.reduce((sum, ev) => sum + (ev.location ? 48 : 34), 0)
+          + (hiddenTimedL > 0 ? 20 : 0);
+      const upcomingSlots = Math.max(2, Math.floor((468 - todayEstPx - 28) / 41));
       const showUpcoming = orderedUpcoming.slice(0, upcomingSlots);
       const hiddenUpcoming = Math.max(0, totalUpcoming - showUpcoming.length);
 
@@ -1172,7 +1174,7 @@ export default {
                       <span class="hm-l-uptime">${ev.allDay ? 'ALL DAY' : escapeHtml(formatTime(ev.start, tz, tf, { compact: true }))}</span>
                     </div>
                     <div style="min-width:0;">
-                      <div class="hm-title" style="font-size:14px;">${escapeHtml(ev.title)}${ev.allDay && ev.daySpan > 1 ? ` (${ev.daySpan}d)` : ''}</div>
+                      <div class="hm-title" style="font-size:15.5px;">${escapeHtml(ev.title)}${ev.allDay && ev.daySpan > 1 ? ` (${ev.daySpan}d)` : ''}</div>
                     </div>
                     <div><span class="hm-cal-tag">${escapeHtml(ev.calendar)}</span></div>
                   </div>

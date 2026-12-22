@@ -152,7 +152,7 @@ function buildBaseCss(width, height, isPortrait) {
     }
 
     .bar-title {
-      font-size: ${isPortrait ? '15px' : '15.5px'};
+      font-size: ${isPortrait ? '16.5px' : '16.5px'};
       font-weight: 800;
       letter-spacing: -0.02em;
       color: #000000;
@@ -161,11 +161,11 @@ function buildBaseCss(width, height, isPortrait) {
     }
 
     .bar-subtitle {
-      font-size: 12px;
-      font-weight: 600;
-      color: #444444;
+      font-size: 13px;
+      font-weight: 700;
+      color: #222222;
       padding-left: 8px;
-      border-left: 1.5px solid #BBBBBB;
+      border-left: 1.5px solid #999999;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -213,9 +213,9 @@ function buildBaseCss(width, height, isPortrait) {
       align-items: center;
       justify-content: flex-end;
       gap: 10px;
-      font-size: 12px;
-      font-weight: 600;
-      color: #222222;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #000000;
       flex-shrink: 0;
       white-space: nowrap;
     }
@@ -225,8 +225,8 @@ function buildBaseCss(width, height, isPortrait) {
       align-items: center;
       gap: 5px;
       font-family: "JetBrains Mono", "Liberation Mono", monospace;
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 800;
     }
 
     .bar-chip {
@@ -250,11 +250,11 @@ function buildBaseCss(width, height, isPortrait) {
     .pill-solid {
       display: inline-flex;
       align-items: center;
-      padding: 2px 7px;
+      padding: 2.5px 8px;
       border-radius: 4px;
       background: #000000;
       color: #FFFFFF;
-      font-size: 10.5px;
+      font-size: 11.5px;
       font-weight: 800;
       letter-spacing: 0.05em;
       text-transform: uppercase;
@@ -265,13 +265,13 @@ function buildBaseCss(width, height, isPortrait) {
     .pill-outline {
       display: inline-flex;
       align-items: center;
-      padding: 1.5px 6px;
+      padding: 2px 7px;
       border-radius: 4px;
-      border: 1.5px solid #000000;
+      border: 1.6px solid #000000;
       background: #FFFFFF;
       color: #000000;
-      font-size: 10.5px;
-      font-weight: 700;
+      font-size: 11.5px;
+      font-weight: 800;
       letter-spacing: 0.04em;
       text-transform: uppercase;
       line-height: 1.3;
@@ -286,11 +286,11 @@ function buildBaseCss(width, height, isPortrait) {
 
     .section-label {
       font-family: "JetBrains Mono", "Liberation Mono", monospace;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
       text-transform: uppercase;
-      color: #333333;
+      color: #111111;
     }
 
     .mono {

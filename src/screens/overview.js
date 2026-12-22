@@ -84,9 +84,9 @@ function miniSparklineSvg(hourly, W = 264, H = 74) {
     const x = xAt(i);
     const y = yAt(slice[i].temp);
     return `
-      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="#FFFFFF" stroke="#000000" stroke-width="2.2"/>
-      <text x="${x.toFixed(1)}" y="${(y - 7).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#000">${slice[i].temp}°</text>
-      <text x="${x.toFixed(1)}" y="${H - 3}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#444" font-family="JetBrains Mono, monospace">${escapeHtml(slice[i].shortLabel)}</text>
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="#FFFFFF" stroke="#000000" stroke-width="2.3"/>
+      <text x="${x.toFixed(1)}" y="${(y - 7).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#000">${slice[i].temp}°</text>
+      <text x="${x.toFixed(1)}" y="${H - 3}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#222" font-family="JetBrains Mono, monospace">${escapeHtml(slice[i].shortLabel)}</text>
     `;
   }).join('');
 
@@ -129,13 +129,13 @@ const OVERVIEW_CSS = `
   }
   .ov-time {
     font-family: "JetBrains Mono", monospace;
-    font-size: 13px;
+    font-size: 14.5px;
     font-weight: 800;
     white-space: nowrap;
   }
   .ov-up-date {
     font-family: "JetBrains Mono", monospace;
-    font-size: 10.5px;
+    font-size: 11.5px;
     font-weight: 800;
     color: #000000;
     letter-spacing: 0.02em;
@@ -143,23 +143,23 @@ const OVERVIEW_CSS = `
   }
   .ov-up-subtime {
     font-family: "JetBrains Mono", monospace;
-    font-size: 10.5px;
-    font-weight: 600;
-    color: #555555;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #333333;
     margin-top: 2px;
     white-space: nowrap;
   }
   .ov-title {
-    font-size: 15px;
-    font-weight: 700;
+    font-size: 16.5px;
+    font-weight: 800;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .ov-loc {
-    font-size: 11.5px;
-    color: #444444;
-    font-weight: 500;
+    font-size: 12.5px;
+    color: #222222;
+    font-weight: 600;
     margin-top: 1px;
     white-space: nowrap;
     overflow: hidden;
@@ -422,8 +422,8 @@ const OVERVIEW_CSS = `
     border: 1.2px solid #CCCCCC;
     border-radius: 7px;
     padding: 5px 9px;
-    font-size: 12.5px;
-    font-weight: 700;
+    font-size: 13.5px;
+    font-weight: 800;
   }
   .ov-p-agenda {
     flex: 1;
@@ -444,7 +444,7 @@ const OVERVIEW_CSS = `
     padding-bottom: 8px;
   }
   .ov-p-agenda .ov-title {
-    font-size: 15.5px;
+    font-size: 17px;
   }
   .ov-p-cal-names {
     max-width: 240px;
