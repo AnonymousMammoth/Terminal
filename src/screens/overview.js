@@ -84,16 +84,16 @@ function miniSparklineSvg(hourly, W = 264, H = 74) {
     const x = xAt(i);
     const y = yAt(slice[i].temp);
     return `
-      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="#FFFFFF" stroke="#000000" stroke-width="2.3"/>
-      <text x="${x.toFixed(1)}" y="${(y - 7).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#000">${slice[i].temp}°</text>
-      <text x="${x.toFixed(1)}" y="${H - 3}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#222" font-family="JetBrains Mono, monospace">${escapeHtml(slice[i].shortLabel)}</text>
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.8" fill="#FFFFFF" stroke="#000000" stroke-width="2.6"/>
+      <text x="${x.toFixed(1)}" y="${(y - 7.5).toFixed(1)}" text-anchor="middle" font-size="12.5" font-weight="900" fill="#000">${slice[i].temp}°</text>
+      <text x="${x.toFixed(1)}" y="${H - 2}" text-anchor="middle" font-size="11" font-weight="900" fill="#000" font-family="JetBrains Mono, monospace">${escapeHtml(slice[i].shortLabel)}</text>
     `;
   }).join('');
 
   return `
     <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
-      <line x1="${padX}" y1="${padT + plotH}" x2="${W - padX}" y2="${padT + plotH}" stroke="#CCCCCC" stroke-width="1"/>
-      <polyline points="${pts}" fill="none" stroke="#000000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="${padX}" y1="${padT + plotH}" x2="${W - padX}" y2="${padT + plotH}" stroke="#444444" stroke-width="1.4"/>
+      <polyline points="${pts}" fill="none" stroke="#000000" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
       ${labels}
     </svg>
   `;
@@ -107,21 +107,21 @@ const OVERVIEW_CSS = `
   }
   .ov-item {
     display: grid;
-    grid-template-columns: 78px 1fr auto;
+    grid-template-columns: 82px 1fr auto;
     align-items: center;
     gap: 10px;
-    padding: 8px 0;
-    border-bottom: 1px solid #D8D8D8;
+    padding: 7.5px 0;
+    border-bottom: 1.4px solid #888888;
   }
   .ov-item:last-child { border-bottom: none; }
   .ov-item.is-now {
-    background: #F1F1F1;
+    background: #EFEFEF;
+    border: 2px solid #000000;
     margin: 2px 0;
-    padding: 8px 8px;
+    padding: 7.5px 8px;
     border-radius: 6px;
-    border-bottom-color: transparent;
   }
-  .ov-item.is-past { opacity: 0.48; }
+  .ov-item.is-past { opacity: 0.64; }
   .ov-time-col {
     display: flex;
     flex-direction: column;
@@ -129,37 +129,38 @@ const OVERVIEW_CSS = `
   }
   .ov-time {
     font-family: "JetBrains Mono", monospace;
-    font-size: 14.5px;
-    font-weight: 800;
+    font-size: 16px;
+    font-weight: 900;
     white-space: nowrap;
   }
   .ov-up-date {
     font-family: "JetBrains Mono", monospace;
-    font-size: 11.5px;
-    font-weight: 800;
+    font-size: 12px;
+    font-weight: 900;
     color: #000000;
     letter-spacing: 0.02em;
     white-space: nowrap;
   }
   .ov-up-subtime {
     font-family: "JetBrains Mono", monospace;
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #333333;
+    font-size: 13px;
+    font-weight: 800;
+    color: #111111;
     margin-top: 2px;
     white-space: nowrap;
   }
   .ov-title {
-    font-size: 16.5px;
-    font-weight: 800;
+    font-size: 17.5px;
+    font-weight: 900;
+    letter-spacing: -0.015em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .ov-loc {
-    font-size: 12.5px;
-    color: #222222;
-    font-weight: 600;
+    font-size: 13.5px;
+    color: #111111;
+    font-weight: 700;
     margin-top: 1px;
     white-space: nowrap;
     overflow: hidden;
@@ -167,15 +168,15 @@ const OVERVIEW_CSS = `
   }
   .ov-day-sub {
     font-family: "JetBrains Mono", monospace;
-    font-size: 10px;
-    font-weight: 700;
-    color: #333333;
+    font-size: 11px;
+    font-weight: 900;
+    color: #000000;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 1.5px 5px;
-    border: 1.2px solid #777777;
-    border-radius: 3px;
-    max-width: 104px;
+    letter-spacing: 0.03em;
+    padding: 2px 6px;
+    border: 1.6px solid #111111;
+    border-radius: 4px;
+    max-width: 108px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -190,7 +191,7 @@ const OVERVIEW_CSS = `
   .ov-section-divider::after {
     content: "";
     flex: 1;
-    height: 1.5px;
+    height: 2px;
     background: #000000;
   }
   .ov-clear-today {
@@ -198,13 +199,13 @@ const OVERVIEW_CSS = `
     align-items: center;
     justify-content: space-between;
     background: #F4F4F4;
-    border: 1.2px dashed #999999;
+    border: 1.8px dashed #333333;
     border-radius: 7px;
-    padding: 7px 11px;
+    padding: 8px 12px;
     margin: 3px 0 4px 0;
-    font-size: 12.5px;
-    font-weight: 700;
-    color: #333333;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #000000;
   }
 
   /* ===== Landscape (800x600) ===== */
@@ -224,11 +225,11 @@ const OVERVIEW_CSS = `
     align-items: baseline;
     justify-content: space-between;
     padding-bottom: 10px;
-    border-bottom: 2px solid #000000;
+    border-bottom: 2.5px solid #000000;
     margin-bottom: 8px;
   }
   .ov-big-date {
-    font-size: 30px;
+    font-size: 32px;
     font-weight: 900;
     letter-spacing: -0.03em;
   }
@@ -239,7 +240,7 @@ const OVERVIEW_CSS = `
     overflow: hidden;
   }
   .ov-right {
-    border-left: 2px solid #000000;
+    border-left: 2.5px solid #000000;
     padding-left: 18px;
     display: flex;
     flex-direction: column;
@@ -250,23 +251,23 @@ const OVERVIEW_CSS = `
     align-items: center;
     justify-content: space-between;
     padding-bottom: 10px;
-    border-bottom: 1.5px solid #000000;
+    border-bottom: 2px solid #000000;
   }
   .ov-wx-temp {
-    font-size: 54px;
+    font-size: 56px;
     font-weight: 900;
     letter-spacing: -0.04em;
     line-height: 0.95;
   }
   .ov-wx-cond {
-    font-size: 15px;
-    font-weight: 800;
+    font-size: 16.5px;
+    font-weight: 900;
     margin-top: 4px;
   }
   .ov-wx-hl {
-    font-size: 12px;
-    font-weight: 600;
-    color: #444444;
+    font-size: 13px;
+    font-weight: 800;
+    color: #111111;
     margin-top: 2px;
     white-space: nowrap;
     overflow: hidden;
@@ -279,24 +280,24 @@ const OVERVIEW_CSS = `
     margin: 10px 0;
   }
   .ov-stat-box {
-    border: 1.5px solid #000000;
+    border: 2px solid #000000;
     border-radius: 6px;
     padding: 6px 9px;
   }
   .ov-stat-val {
-    font-size: 15px;
-    font-weight: 800;
+    font-size: 16px;
+    font-weight: 900;
     margin-top: 2px;
   }
   .ov-spark-box {
-    border: 1.5px solid #000000;
+    border: 2px solid #000000;
     border-radius: 8px;
     padding: 8px 8px 4px 8px;
   }
   .ov-forecast {
     display: flex;
     flex-direction: column;
-    border-top: 1.5px solid #000000;
+    border-top: 2px solid #000000;
     padding-top: 6px;
   }
   .ov-f-row {
@@ -305,15 +306,15 @@ const OVERVIEW_CSS = `
     align-items: center;
     gap: 8px;
     padding: 5px 0;
-    border-bottom: 1px solid #E0E0E0;
-    font-size: 13px;
-    font-weight: 700;
+    border-bottom: 1.4px solid #888888;
+    font-size: 14px;
+    font-weight: 800;
   }
   .ov-f-row:last-child { border-bottom: none; }
   .ov-f-cond {
-    font-size: 12px;
-    font-weight: 500;
-    color: #444444;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #111111;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -324,28 +325,28 @@ const OVERVIEW_CSS = `
     display: flex;
     flex-direction: column;
     height: 100%;
-    gap: 13px;
+    gap: 11px;
   }
   .ov-p-head {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    padding-bottom: 10px;
-    border-bottom: 2.5px solid #000000;
+    padding-bottom: 9px;
+    border-bottom: 3px solid #000000;
   }
   .ov-p-kicker {
-    font-size: 12.5px;
-    font-weight: 800;
-    letter-spacing: 0.09em;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #333333;
+    color: #000000;
     margin-bottom: 2px;
   }
   .ov-p-date {
-    font-size: 36px;
+    font-size: 38px;
     font-weight: 900;
     letter-spacing: -0.03em;
-    line-height: 1;
+    line-height: 0.98;
     white-space: nowrap;
   }
   .ov-p-loc {
@@ -355,9 +356,9 @@ const OVERVIEW_CSS = `
     text-overflow: ellipsis;
   }
   .ov-p-wx-card {
-    border: 2px solid #000000;
+    border: 2.6px solid #000000;
     border-radius: 12px;
-    padding: 13px 16px 11px 16px;
+    padding: 12px 16px 10px 16px;
     display: flex;
     flex-direction: column;
     gap: 9px;
@@ -378,30 +379,30 @@ const OVERVIEW_CSS = `
     min-width: 0;
   }
   .ov-p-temp {
-    font-size: 56px;
+    font-size: 58px;
     font-weight: 900;
     letter-spacing: -0.04em;
     line-height: 0.92;
   }
   .ov-p-cond {
-    font-size: 16px;
-    font-weight: 800;
+    font-size: 17.5px;
+    font-weight: 900;
     margin-top: 4px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .ov-p-hl {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: #444444;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #111111;
     margin-top: 2px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .ov-p-spark {
-    border-left: 1.5px solid #D4D4D4;
+    border-left: 1.8px solid #666666;
     padding-left: 12px;
     display: flex;
     flex-direction: column;
@@ -411,7 +412,7 @@ const OVERVIEW_CSS = `
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
-    border-top: 1.5px solid #000000;
+    border-top: 2px solid #000000;
     padding-top: 8px;
   }
   .ov-p-daychip {
@@ -419,11 +420,11 @@ const OVERVIEW_CSS = `
     align-items: center;
     justify-content: space-between;
     background: #F4F4F4;
-    border: 1.2px solid #CCCCCC;
+    border: 1.8px solid #333333;
     border-radius: 7px;
     padding: 5px 9px;
-    font-size: 13.5px;
-    font-weight: 800;
+    font-size: 14.5px;
+    font-weight: 900;
   }
   .ov-p-agenda {
     flex: 1;
@@ -436,15 +437,15 @@ const OVERVIEW_CSS = `
     align-items: center;
     justify-content: space-between;
     padding-bottom: 6px;
-    border-bottom: 2px solid #000000;
+    border-bottom: 2.5px solid #000000;
     margin-bottom: 4px;
   }
   .ov-p-agenda .ov-item {
-    padding-top: 8px;
-    padding-bottom: 8px;
+    padding-top: 6.5px;
+    padding-bottom: 6.5px;
   }
   .ov-p-agenda .ov-title {
-    font-size: 17px;
+    font-size: 18.5px;
   }
   .ov-p-cal-names {
     max-width: 240px;

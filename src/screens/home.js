@@ -165,9 +165,9 @@ function renderTempRainSparkline(hourly, W = 232, H = 64, patternId = 'hmRainHat
       const x = xAt(i);
       const y = yAt(slice[i].temp);
       return `
-        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="#FFFFFF" stroke="#000000" stroke-width="2.3"/>
-        <text x="${x.toFixed(1)}" y="${(y - 7).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#000000" font-family="Inter, sans-serif">${slice[i].temp}°</text>
-        <text x="${x.toFixed(1)}" y="${H - 2}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#222222" font-family="JetBrains Mono, monospace">${escapeHtml(slice[i].shortLabel)}</text>
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.8" fill="#FFFFFF" stroke="#000000" stroke-width="2.6"/>
+        <text x="${x.toFixed(1)}" y="${(y - 7.5).toFixed(1)}" text-anchor="middle" font-size="12.5" font-weight="900" fill="#000000" font-family="Inter, sans-serif">${slice[i].temp}°</text>
+        <text x="${x.toFixed(1)}" y="${H - 2}" text-anchor="middle" font-size="11" font-weight="900" fill="#000000" font-family="JetBrains Mono, monospace">${escapeHtml(slice[i].shortLabel)}</text>
       `;
     })
     .join('');
@@ -180,9 +180,9 @@ function renderTempRainSparkline(hourly, W = 232, H = 64, patternId = 'hmRainHat
           <circle cx="1.5" cy="1.5" r="0.8" fill="#555555"/>
         </pattern>
       </defs>
-      <line x1="${padX}" y1="${padT + plotH}" x2="${W - padX}" y2="${padT + plotH}" stroke="#999999" stroke-width="1.2"/>
+      <line x1="${padX}" y1="${padT + plotH}" x2="${W - padX}" y2="${padT + plotH}" stroke="#333333" stroke-width="1.4"/>
       ${rainBars}
-      <polyline points="${pts}" fill="none" stroke="#000000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="${pts}" fill="none" stroke="#000000" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
       ${labels}
     </svg>
   `;
@@ -196,7 +196,7 @@ const HOME_CSS = `
 
   /* ===== Mini Month (compact, fits 6-week months cleanly in <= 186px) ===== */
   .hm-month {
-    border: 1.6px solid #000000;
+    border: 2px solid #000000;
     border-radius: 8px;
     padding: 6px 8px 6px 8px;
   }
@@ -207,15 +207,15 @@ const HOME_CSS = `
     margin-bottom: 4px;
   }
   .hm-month-title {
-    font-size: 14px;
-    font-weight: 800;
+    font-size: 14.5px;
+    font-weight: 900;
     letter-spacing: -0.01em;
   }
   .hm-month-key {
     font-family: "JetBrains Mono", monospace;
-    font-size: 10px;
-    font-weight: 800;
-    color: #333333;
+    font-size: 10.5px;
+    font-weight: 900;
+    color: #000000;
     letter-spacing: 0.03em;
   }
   .hm-cal-grid {
@@ -225,11 +225,11 @@ const HOME_CSS = `
   }
   .hm-cal-wk {
     font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    font-weight: 800;
-    color: #222222;
+    font-size: 11.5px;
+    font-weight: 900;
+    color: #000000;
     padding-bottom: 3px;
-    border-bottom: 1.2px solid #CCCCCC;
+    border-bottom: 1.5px solid #666666;
     margin-bottom: 2px;
   }
   .hm-cal-days {
@@ -242,26 +242,26 @@ const HOME_CSS = `
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    font-size: 13px;
-    font-weight: 800;
+    font-size: 14px;
+    font-weight: 900;
     position: relative;
   }
   .hm-cal-cell.today {
     padding-bottom: 0;
   }
   .hm-cal-cell.today span {
-    width: 20px;
-    height: 20px;
-    line-height: 20px;
+    width: 21px;
+    height: 21px;
+    line-height: 21px;
     border-radius: 50%;
     background: #000000;
     color: #FFFFFF;
-    font-weight: 800;
-    font-size: 12px;
+    font-weight: 900;
+    font-size: 12.5px;
   }
   .hm-cal-dot {
-    width: 4px;
-    height: 4px;
+    width: 4.5px;
+    height: 4.5px;
     border-radius: 50%;
     background: #000000;
     position: absolute;
@@ -275,8 +275,8 @@ const HOME_CSS = `
     justify-content: space-between;
     gap: 8px;
     padding-bottom: 5px;
-    border-bottom: 1.8px solid #000000;
-    margin-bottom: 4px;
+    border-bottom: 2.5px solid #000000;
+    margin-bottom: 3px;
   }
   .hm-sec-sub {
     max-width: 245px;
@@ -319,42 +319,43 @@ const HOME_CSS = `
   }
   .hm-trow {
     display: grid;
-    grid-template-columns: 72px 1fr auto;
+    grid-template-columns: 74px 1fr auto;
     align-items: center;
     gap: 8px;
-    padding: 5.5px 0;
-    border-bottom: 1px solid #CCCCCC;
+    padding: 5px 0;
+    border-bottom: 1.4px solid #888888;
   }
   .hm-trow:last-child { border-bottom: none; }
   .hm-trow.is-now {
-    background: #F0F0F0;
+    background: #EFEFEF;
+    border: 2px solid #000000;
     margin: 2px 0;
-    padding: 5.5px 8px;
+    padding: 5px 8px;
     border-radius: 6px;
-    border-bottom-color: transparent;
   }
-  .hm-trow.is-past { opacity: 0.52; }
+  .hm-trow.is-past { opacity: 0.64; }
   .hm-time {
     font-family: "JetBrains Mono", monospace;
-    font-size: 14.5px;
-    font-weight: 800;
+    font-size: 15.5px;
+    font-weight: 900;
     white-space: nowrap;
   }
   .hm-time.is-allday {
-    font-size: 13px;
+    font-size: 13.5px;
     letter-spacing: -0.02em;
   }
   .hm-title {
-    font-size: 16.5px;
-    font-weight: 800;
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: -0.015em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .hm-loc {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: #222222;
+    font-size: 13px;
+    font-weight: 700;
+    color: #111111;
     margin-top: 1px;
     white-space: nowrap;
     overflow: hidden;
@@ -362,14 +363,14 @@ const HOME_CSS = `
   }
   .hm-cal-tag {
     font-family: "JetBrains Mono", monospace;
-    font-size: 10.5px;
-    font-weight: 800;
+    font-size: 11px;
+    font-weight: 900;
     text-transform: uppercase;
-    color: #111111;
-    padding: 2px 5.5px;
-    border: 1.3px solid #555555;
-    border-radius: 3px;
-    max-width: 104px;
+    color: #000000;
+    padding: 2px 6px;
+    border: 1.6px solid #111111;
+    border-radius: 4px;
+    max-width: 108px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -381,23 +382,23 @@ const HOME_CSS = `
     justify-content: space-between;
     gap: 10px;
     background: #F4F4F4;
-    border: 1.8px solid #000000;
+    border: 2.2px solid #000000;
     border-radius: 8px;
-    padding: 7px 12px;
+    padding: 8px 12px;
     flex-shrink: 0;
   }
   .hm-clear-left {
-    font-size: 14.5px;
-    font-weight: 800;
+    font-size: 15.5px;
+    font-weight: 900;
     color: #000000;
     white-space: nowrap;
     flex-shrink: 0;
   }
   .hm-clear-next {
     font-family: "JetBrains Mono", monospace;
-    font-size: 12.5px;
-    font-weight: 800;
-    color: #111111;
+    font-size: 13px;
+    font-weight: 900;
+    color: #000000;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -409,30 +410,30 @@ const HOME_CSS = `
     display: flex;
     flex-direction: column;
     height: 100%;
-    gap: 10px;
+    gap: 8px;
   }
   .hm-p-head {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
     gap: 10px;
-    padding-bottom: 8px;
-    border-bottom: 2.5px solid #000000;
+    padding-bottom: 7px;
+    border-bottom: 3px solid #000000;
     flex-shrink: 0;
   }
   .hm-p-kicker {
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #111111;
+    color: #000000;
     margin-bottom: 2px;
   }
   .hm-p-date {
-    font-size: 35px;
+    font-size: 38px;
     font-weight: 900;
     letter-spacing: -0.03em;
-    line-height: 1;
+    line-height: 0.98;
     white-space: nowrap;
   }
   .hm-p-head-right {
@@ -450,12 +451,12 @@ const HOME_CSS = `
     text-overflow: ellipsis;
   }
   .hm-p-wx {
-    border: 2.2px solid #000000;
+    border: 2.6px solid #000000;
     border-radius: 10px;
-    padding: 9px 13px 8px 13px;
+    padding: 7px 13px 7px 13px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
     flex-shrink: 0;
   }
   .hm-p-wx-top {
@@ -479,35 +480,35 @@ const HOME_CSS = `
     gap: 4px;
   }
   .hm-p-temp {
-    font-size: 54px;
+    font-size: 56px;
     font-weight: 900;
     letter-spacing: -0.04em;
     line-height: 0.9;
   }
   .hm-p-unit {
-    font-size: 18px;
-    font-weight: 800;
-    color: #222222;
+    font-size: 20px;
+    font-weight: 900;
+    color: #000000;
   }
   .hm-p-cond {
-    font-size: 16.5px;
-    font-weight: 800;
+    font-size: 17.5px;
+    font-weight: 900;
     margin-top: 3px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .hm-p-hl {
-    font-size: 13px;
-    font-weight: 700;
-    color: #222222;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #111111;
     margin-top: 2px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .hm-p-spark {
-    border-left: 1.5px solid #CCCCCC;
+    border-left: 1.8px solid #666666;
     padding-left: 10px;
     display: flex;
     flex-direction: column;
@@ -518,11 +519,11 @@ const HOME_CSS = `
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    border-top: 1.2px solid #CCCCCC;
+    border-top: 1.5px solid #888888;
     padding-top: 5px;
     font-family: "JetBrains Mono", monospace;
-    font-size: 11.5px;
-    font-weight: 800;
+    font-size: 12px;
+    font-weight: 900;
     color: #000000;
     white-space: nowrap;
   }
@@ -530,12 +531,12 @@ const HOME_CSS = `
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 6px;
-    border-top: 1.8px solid #000000;
+    border-top: 2px solid #000000;
     padding-top: 7px;
   }
   .hm-p-dchip {
     background: #F4F4F4;
-    border: 1.4px solid #BBBBBB;
+    border: 1.8px solid #333333;
     border-radius: 6px;
     padding: 4px 7px;
     display: flex;
@@ -547,21 +548,21 @@ const HOME_CSS = `
     align-items: center;
     justify-content: space-between;
     gap: 3px;
-    font-size: 13px;
-    font-weight: 800;
+    font-size: 14px;
+    font-weight: 900;
   }
   .hm-p-dchip-bot {
     display: flex;
     align-items: center;
     justify-content: space-between;
     font-family: "JetBrains Mono", monospace;
-    font-size: 12.5px;
-    font-weight: 800;
+    font-size: 13.5px;
+    font-weight: 900;
   }
   .hm-p-drain {
-    font-size: 10.5px;
-    font-weight: 800;
-    color: #222222;
+    font-size: 11px;
+    font-weight: 900;
+    color: #000000;
   }
   .hm-p-today {
     flex: 1 1 0;
@@ -571,16 +572,16 @@ const HOME_CSS = `
     overflow: hidden;
   }
   .hm-p-bottom {
-    border-top: 2.5px solid #000000;
-    padding-top: 9px;
+    border-top: 3px solid #000000;
+    padding-top: 8px;
     display: grid;
     grid-template-columns: 222px 1fr;
     gap: 13px;
     overflow: hidden;
   }
   .hm-p-bottom.is-busy {
-    flex: 0 0 222px;
-    height: 222px;
+    flex: 0 0 212px;
+    height: 212px;
   }
   .hm-p-bottom.is-clear {
     flex: 1 1 0;
@@ -593,7 +594,7 @@ const HOME_CSS = `
     overflow: hidden;
   }
   .hm-p-upcoming {
-    border-left: 1.5px solid #BBBBBB;
+    border-left: 2px solid #444444;
     padding-left: 12px;
     display: flex;
     flex-direction: column;
@@ -605,7 +606,7 @@ const HOME_CSS = `
     align-items: center;
     justify-content: space-between;
     padding-bottom: 4px;
-    border-bottom: 1.8px solid #000000;
+    border-bottom: 2.2px solid #000000;
     margin-bottom: 7px;
     flex-shrink: 0;
   }
@@ -615,36 +616,36 @@ const HOME_CSS = `
   .hm-up-group:last-child { margin-bottom: 0; }
   .hm-up-day {
     font-family: "JetBrains Mono", monospace;
-    font-size: 12px;
-    font-weight: 800;
+    font-size: 13px;
+    font-weight: 900;
     letter-spacing: 0.03em;
-    color: #111111;
+    color: #000000;
     margin-bottom: 2px;
   }
   .hm-up-row {
     display: flex;
     align-items: baseline;
     gap: 8px;
-    font-size: 15.5px;
-    line-height: 1.32;
+    font-size: 16.5px;
+    line-height: 1.3;
     margin-bottom: 3px;
   }
   .hm-up-row:last-child { margin-bottom: 0; }
   .hm-up-time {
     font-family: "JetBrains Mono", monospace;
-    font-size: 13px;
-    font-weight: 800;
-    color: #111111;
-    width: 56px;
+    font-size: 13.5px;
+    font-weight: 900;
+    color: #000000;
+    width: 58px;
     flex-shrink: 0;
     white-space: nowrap;
   }
   .hm-up-time.is-allday {
-    font-size: 11.5px;
+    font-size: 12px;
     letter-spacing: -0.02em;
   }
   .hm-up-title {
-    font-weight: 800;
+    font-weight: 900;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -655,16 +656,19 @@ const HOME_CSS = `
     margin-bottom: 10px;
   }
   .hm-p-bottom.is-clear .hm-up-day {
-    font-size: 13px;
+    font-size: 13.5px;
     margin-bottom: 3px;
   }
   .hm-p-bottom.is-clear .hm-up-row {
-    font-size: 16.5px;
+    font-size: 17.5px;
     margin-bottom: 4px;
   }
   .hm-p-bottom.is-clear .hm-up-time {
-    font-size: 13.5px;
-    width: 56px;
+    font-size: 14px;
+    width: 60px;
+  }
+  .hm-p-bottom.is-clear .hm-up-time.is-allday {
+    font-size: 12.5px;
   }
 
   /* ===== Landscape (800x600 Wall Hub) ===== */
@@ -686,12 +690,12 @@ const HOME_CSS = `
     justify-content: space-between;
     gap: 8px;
     padding-bottom: 8px;
-    border-bottom: 2px solid #000000;
+    border-bottom: 2.5px solid #000000;
     margin-bottom: 7px;
     flex-shrink: 0;
   }
   .hm-l-date {
-    font-size: 27px;
+    font-size: 29px;
     font-weight: 900;
     letter-spacing: -0.03em;
   }
@@ -703,9 +707,9 @@ const HOME_CSS = `
   }
   .hm-l-more {
     font-family: "JetBrains Mono", monospace;
-    font-size: 10px;
-    font-weight: 700;
-    color: #444444;
+    font-size: 11px;
+    font-weight: 800;
+    color: #111111;
     padding: 3px 0 1px 0;
   }
   .hm-l-divider {
@@ -717,35 +721,35 @@ const HOME_CSS = `
   .hm-l-divider::after {
     content: "";
     flex: 1;
-    height: 1.5px;
+    height: 2px;
     background: #000000;
   }
   .hm-l-uprow {
     display: grid;
-    grid-template-columns: 74px 1fr auto;
+    grid-template-columns: 78px 1fr auto;
     align-items: center;
     gap: 8px;
     padding: 5.5px 0;
-    border-bottom: 1px solid #DCDCDC;
+    border-bottom: 1.4px solid #888888;
   }
   .hm-l-uprow:last-child { border-bottom: none; }
   .hm-l-upday {
     font-family: "JetBrains Mono", monospace;
-    font-size: 10px;
-    font-weight: 800;
+    font-size: 11px;
+    font-weight: 900;
     color: #000000;
     white-space: nowrap;
   }
   .hm-l-uptime {
     font-family: "JetBrains Mono", monospace;
-    font-size: 10px;
-    font-weight: 600;
-    color: #555555;
+    font-size: 11px;
+    font-weight: 800;
+    color: #222222;
     margin-top: 1px;
     white-space: nowrap;
   }
   .hm-l-right {
-    border-left: 2px solid #000000;
+    border-left: 2.5px solid #000000;
     padding-left: 16px;
     display: flex;
     flex-direction: column;
@@ -759,17 +763,17 @@ const HOME_CSS = `
     justify-content: space-between;
     gap: 8px;
     padding-bottom: 6px;
-    border-bottom: 1.5px solid #000000;
+    border-bottom: 2px solid #000000;
   }
   .hm-l-temp {
-    font-size: 44px;
+    font-size: 46px;
     font-weight: 900;
     letter-spacing: -0.04em;
     line-height: 0.92;
   }
   .hm-l-cond {
-    font-size: 13.5px;
-    font-weight: 800;
+    font-size: 14.5px;
+    font-weight: 900;
     margin-top: 3px;
     white-space: nowrap;
     overflow: hidden;
@@ -777,14 +781,14 @@ const HOME_CSS = `
   }
   .hm-l-meta {
     font-family: "JetBrains Mono", monospace;
-    font-size: 10px;
-    font-weight: 700;
-    color: #333333;
+    font-size: 11px;
+    font-weight: 800;
+    color: #111111;
     margin-top: 2px;
     white-space: nowrap;
   }
   .hm-l-spark {
-    border: 1.4px solid #000000;
+    border: 1.8px solid #000000;
     border-radius: 7px;
     padding: 5px 6px 3px 6px;
   }
@@ -956,14 +960,26 @@ export default {
 
       let todaySectionHtml = '';
       if (totalToday > 0) {
-        const maxTodayRows = 4;
-        const maxAllDayRows = todayTimed.length > 0 ? Math.min(2, todayAllDay.length) : Math.min(maxTodayRows, todayAllDay.length);
-        const visAllDay = todayAllDay.slice(0, maxAllDayRows);
-        const hiddenAllDay = todayAllDay.length - visAllDay.length;
-        const maxTimed = Math.max(0, maxTodayRows - visAllDay.length);
-        const { visible: visTimed, hiddenCount: hiddenTimed } = selectActiveTimed(todayTimed, nowMs, maxTimed);
-        const hiddenTotal = hiddenAllDay + hiddenTimed;
-        const visTodayRows = [...visAllDay, ...visTimed];
+        const estimateRowPx = (ev) => {
+          const isNow = !ev.allDay && ev.start.getTime() <= nowMs && ev.end.getTime() >= nowMs;
+          return (ev.location ? 49 : 33) + (isNow ? 7 : 0);
+        };
+        const selectPortraitTodayRows = (maxRows) => {
+          const maxAllDayRows = todayTimed.length > 0 ? Math.min(2, todayAllDay.length) : Math.min(maxRows, todayAllDay.length);
+          const vAll = todayAllDay.slice(0, maxAllDayRows);
+          const { visible: vTimed, hiddenCount: hTimed } = selectActiveTimed(todayTimed, nowMs, Math.max(0, maxRows - vAll.length));
+          const rows = [...vAll, ...vTimed];
+          const hidden = (todayAllDay.length - vAll.length) + hTimed;
+          const estPx = rows.reduce((sum, ev) => sum + estimateRowPx(ev), 0);
+          return { rows, hidden, estPx };
+        };
+
+        let picked = selectPortraitTodayRows(4);
+        if (picked.rows.length === 4 && picked.estPx > 184) {
+          picked = selectPortraitTodayRows(3);
+        }
+        const visTodayRows = picked.rows;
+        const hiddenTotal = picked.hidden;
         const rightLabel = hiddenTotal > 0
           ? `+${hiddenTotal} more today`
           : cal.calendars.slice(0, 3).join(' · ');
@@ -987,14 +1003,14 @@ export default {
       }
 
       // Pixel-budgeted Coming Up groups so nothing clips at the bottom border
-      const availUpPx = totalToday > 0 ? 176 : 336;
+      const availUpPx = totalToday > 0 ? 175 : 336;
       let usedPx = 0;
       let shownUpcomingCount = 0;
       const upGroupsHtml = [];
 
       for (const [dayKey, evs] of sortedDays) {
-        const headerCost = totalToday > 0 ? 19 : 22;
-        const rowCost = totalToday > 0 ? 24 : 27;
+        const headerCost = totalToday > 0 ? 20 : 23;
+        const rowCost = totalToday > 0 ? 25 : 28;
         const groupGap = upGroupsHtml.length > 0 ? (totalToday > 0 ? 7 : 10) : 0;
         if (usedPx + groupGap + headerCost + rowCost > availUpPx) break;
 
@@ -1122,8 +1138,11 @@ export default {
       const visTodayRowsL = [...visAllDayL, ...visTimed];
       const todayEstPx = totalToday === 0
         ? 44
-        : visTodayRowsL.reduce((sum, ev) => sum + (ev.location ? 48 : 34), 0)
-          + (hiddenTodayL > 0 ? 20 : 0);
+        : visTodayRowsL.reduce((sum, ev) => {
+            const isNow = !ev.allDay && ev.start.getTime() <= nowMs && ev.end.getTime() >= nowMs;
+            return sum + (ev.location ? 52 : 36) + (isNow ? 7 : 0);
+          }, 0)
+          + (hiddenTodayL > 0 ? 22 : 0);
       const upcomingSlots = Math.max(2, Math.floor((468 - todayEstPx - 28) / 41));
       const showUpcoming = orderedUpcoming.slice(0, upcomingSlots);
       const hiddenUpcoming = Math.max(0, totalUpcoming - showUpcoming.length);

@@ -124,7 +124,7 @@ function buildBaseCss(width, height, isPortrait) {
     .eink-bar {
       flex: 0 0 ${barH}px;
       height: ${barH}px;
-      border-top: 2px solid #000000;
+      border-top: 2.5px solid #000000;
       padding: 0 ${padX}px;
       display: flex;
       align-items: center;
@@ -154,8 +154,8 @@ function buildBaseCss(width, height, isPortrait) {
     }
 
     .bar-title {
-      font-size: ${isPortrait ? '16.5px' : '16.5px'};
-      font-weight: 800;
+      font-size: 17.5px;
+      font-weight: 900;
       letter-spacing: -0.02em;
       color: #000000;
       white-space: nowrap;
@@ -163,11 +163,11 @@ function buildBaseCss(width, height, isPortrait) {
     }
 
     .bar-subtitle {
-      font-size: 13px;
-      font-weight: 700;
-      color: #222222;
+      font-size: 14px;
+      font-weight: 800;
+      color: #000000;
       padding-left: 8px;
-      border-left: 1.5px solid #999999;
+      border-left: 2px solid #555555;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -188,24 +188,24 @@ function buildBaseCss(width, height, isPortrait) {
     }
 
     .page-dot {
-      width: 8px;
-      height: 8px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
-      border: 1.8px solid #000000;
+      border: 2px solid #000000;
       background: #FFFFFF;
     }
 
     .page-dot.active {
       background: #000000;
-      width: 20px;
-      border-radius: 4px;
+      width: 22px;
+      border-radius: 4.5px;
     }
 
     .bar-hint {
       font-family: "JetBrains Mono", "Liberation Mono", "DejaVu Sans Mono", monospace;
-      font-size: 10.5px;
-      font-weight: 600;
-      color: #444444;
+      font-size: 11px;
+      font-weight: 800;
+      color: #222222;
       letter-spacing: 0.03em;
       white-space: nowrap;
     }
@@ -215,8 +215,8 @@ function buildBaseCss(width, height, isPortrait) {
       align-items: center;
       justify-content: flex-end;
       gap: 10px;
-      font-size: 13.5px;
-      font-weight: 700;
+      font-size: 14.5px;
+      font-weight: 800;
       color: #000000;
       flex-shrink: 0;
       white-space: nowrap;
@@ -227,19 +227,19 @@ function buildBaseCss(width, height, isPortrait) {
       align-items: center;
       gap: 5px;
       font-family: "JetBrains Mono", "Liberation Mono", monospace;
-      font-size: 13px;
-      font-weight: 800;
+      font-size: 14px;
+      font-weight: 900;
     }
 
     .bar-chip {
       font-family: "JetBrains Mono", "Liberation Mono", monospace;
-      font-size: 10px;
-      font-weight: 700;
+      font-size: 10.5px;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       padding: 2px 6px;
       border-radius: 4px;
-      border: 1.5px solid #000000;
+      border: 1.8px solid #000000;
       color: #000000;
       flex-shrink: 0;
     }
@@ -252,12 +252,12 @@ function buildBaseCss(width, height, isPortrait) {
     .pill-solid {
       display: inline-flex;
       align-items: center;
-      padding: 2.5px 8px;
-      border-radius: 4px;
+      padding: 3px 9px;
+      border-radius: 5px;
       background: #000000;
       color: #FFFFFF;
-      font-size: 11.5px;
-      font-weight: 800;
+      font-size: 12px;
+      font-weight: 900;
       letter-spacing: 0.05em;
       text-transform: uppercase;
       line-height: 1.3;
@@ -267,13 +267,13 @@ function buildBaseCss(width, height, isPortrait) {
     .pill-outline {
       display: inline-flex;
       align-items: center;
-      padding: 2px 7px;
-      border-radius: 4px;
-      border: 1.6px solid #000000;
+      padding: 2.5px 8px;
+      border-radius: 5px;
+      border: 2px solid #000000;
       background: #FFFFFF;
       color: #000000;
-      font-size: 11.5px;
-      font-weight: 800;
+      font-size: 12px;
+      font-weight: 900;
       letter-spacing: 0.04em;
       text-transform: uppercase;
       line-height: 1.3;
@@ -288,11 +288,11 @@ function buildBaseCss(width, height, isPortrait) {
 
     .section-label {
       font-family: "JetBrains Mono", "Liberation Mono", monospace;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.07em;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: #111111;
+      color: #000000;
     }
 
     .mono {

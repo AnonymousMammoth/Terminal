@@ -35,8 +35,8 @@ function renderHourlyChartSvg(hourly, W = 740, H = 136) {
     const x = xAt(i) - barW / 2;
     const y = padT + plotH - bh;
     return `
-      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${bh}" rx="2" fill="url(#rainHatch)" stroke="#555555" stroke-width="0.9"/>
-      ${h.precipProb >= 25 && i % 2 === 0 ? `<text x="${xAt(i).toFixed(1)}" y="${(y - 3).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#444444" font-family="JetBrains Mono, monospace">${h.precipProb}%</text>` : ''}
+      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${bh}" rx="2" fill="url(#rainHatch)" stroke="#222222" stroke-width="1.2"/>
+      ${h.precipProb >= 25 && i % 2 === 0 ? `<text x="${xAt(i).toFixed(1)}" y="${(y - 3).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#000000" font-family="JetBrains Mono, monospace">${h.precipProb}%</text>` : ''}
     `;
   }).join('');
 
@@ -57,9 +57,9 @@ function renderHourlyChartSvg(hourly, W = 740, H = 136) {
     if (isStep || isLastSpaced) {
       const [x, y] = pts[i];
       markers.push(`
-        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="#FFFFFF" stroke="#000000" stroke-width="2.6"/>
-        <text x="${x.toFixed(1)}" y="${(y - 10).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" fill="#000000" font-family="Inter, sans-serif">${hourly[i].temp}°</text>
-        <text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="#333333" font-family="JetBrains Mono, monospace">${escapeHtml(hourly[i].shortLabel)}</text>
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.8" fill="#FFFFFF" stroke="#000000" stroke-width="3"/>
+        <text x="${x.toFixed(1)}" y="${(y - 10.5).toFixed(1)}" text-anchor="middle" font-size="13.5" font-weight="900" fill="#000000" font-family="Inter, sans-serif">${hourly[i].temp}°</text>
+        <text x="${x.toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="12" font-weight="900" fill="#000000" font-family="JetBrains Mono, monospace">${escapeHtml(hourly[i].shortLabel)}</text>
       `);
     }
   }
@@ -74,9 +74,9 @@ function renderHourlyChartSvg(hourly, W = 740, H = 136) {
       </defs>
       <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="3 4"/>
       <line x1="${padL}" y1="${padT + plotH / 2}" x2="${W - padR}" y2="${padT + plotH / 2}" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="3 4"/>
-      <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#000000" stroke-width="1.5"/>
+      <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#000000" stroke-width="2"/>
       ${rainBars}
-      <path d="${pathD}" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="round"/>
+      <path d="${pathD}" fill="none" stroke="#000000" stroke-width="3.6" stroke-linecap="round"/>
       ${markers.join('')}
     </svg>
   `;
@@ -95,7 +95,7 @@ const WEATHER_CSS = `
     display: flex;
     align-items: center;
     gap: 16px;
-    border: 2px solid #000000;
+    border: 2.6px solid #000000;
     border-radius: 10px;
     padding: 14px 18px;
   }
@@ -111,32 +111,32 @@ const WEATHER_CSS = `
     gap: 6px;
   }
   .wx-temp {
-    font-size: 62px;
+    font-size: 66px;
     font-weight: 900;
     letter-spacing: -0.04em;
     line-height: 0.95;
   }
   .wx-unit {
-    font-size: 22px;
-    font-weight: 700;
-    color: #333333;
+    font-size: 26px;
+    font-weight: 900;
+    color: #000000;
   }
   .wx-cond {
-    font-size: 18px;
-    font-weight: 800;
+    font-size: 20px;
+    font-weight: 900;
     margin-top: 6px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .wx-sub {
-    font-size: 13px;
-    font-weight: 600;
-    color: #444444;
+    font-size: 14px;
+    font-weight: 800;
+    color: #111111;
     margin-top: 3px;
   }
   .metric-tile {
-    border: 1.6px solid #000000;
+    border: 2.2px solid #000000;
     border-radius: 8px;
     padding: 10px 12px;
     display: flex;
@@ -144,18 +144,18 @@ const WEATHER_CSS = `
     justify-content: space-between;
   }
   .metric-val {
-    font-size: 20px;
-    font-weight: 800;
+    font-size: 22px;
+    font-weight: 900;
     letter-spacing: -0.02em;
     line-height: 1.1;
   }
   .metric-sub {
-    font-size: 11.5px;
-    font-weight: 600;
-    color: #444444;
+    font-size: 13px;
+    font-weight: 800;
+    color: #111111;
   }
   .wx-chart-card {
-    border: 1.6px solid #000000;
+    border: 2.2px solid #000000;
     border-radius: 10px;
     padding: 10px 8px 6px 8px;
   }
@@ -170,23 +170,23 @@ const WEATHER_CSS = `
     align-items: center;
     gap: 12px;
     font-family: "JetBrains Mono", monospace;
-    font-size: 10.5px;
-    font-weight: 700;
-    color: #333333;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #000000;
   }
   .day-rain {
     font-family: "JetBrains Mono", monospace;
-    font-size: 10.5px;
-    font-weight: 700;
-    padding: 1px 5px;
-    border: 1.2px solid #000000;
-    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 900;
+    padding: 1.5px 6px;
+    border: 1.8px solid #000000;
+    border-radius: 4px;
   }
   .range-track {
     width: 100%;
-    height: 6px;
-    border-radius: 3px;
-    background: #E2E2E2;
+    height: 8px;
+    border-radius: 4px;
+    background: #D4D4D4;
     position: relative;
     overflow: hidden;
   }
@@ -214,14 +214,14 @@ const WEATHER_CSS = `
   .wx-days {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    border: 2px solid #000000;
+    border: 2.5px solid #000000;
     border-radius: 10px;
     overflow: hidden;
     height: 132px;
   }
   .wx-day {
     padding: 10px;
-    border-right: 1.5px solid #CCCCCC;
+    border-right: 1.6px solid #888888;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -235,7 +235,7 @@ const WEATHER_CSS = `
     align-items: center;
     justify-content: space-between;
   }
-  .day-name { font-size: 13.5px; font-weight: 800; }
+  .day-name { font-size: 15px; font-weight: 900; }
   .day-temps {
     width: 100%;
     display: flex;
@@ -245,10 +245,10 @@ const WEATHER_CSS = `
   .day-hl {
     display: flex;
     justify-content: space-between;
-    font-size: 13px;
-    font-weight: 700;
+    font-size: 14.5px;
+    font-weight: 900;
   }
-  .day-lo { color: #555555; }
+  .day-lo { color: #222222; }
 
   /* Portrait (600x800 Wall Poster Layout) */
   .wx-port {
@@ -267,7 +267,7 @@ const WEATHER_CSS = `
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    border: 2.5px solid #000000;
+    border: 3px solid #000000;
     border-radius: 12px;
     padding: 14px 20px;
   }
@@ -278,23 +278,23 @@ const WEATHER_CSS = `
     min-width: 0;
   }
   .wx-p-temp {
-    font-size: 72px;
+    font-size: 76px;
     font-weight: 900;
     letter-spacing: -0.04em;
     line-height: 0.9;
   }
   .wx-p-cond {
-    font-size: 21px;
-    font-weight: 800;
+    font-size: 23px;
+    font-weight: 900;
     margin-top: 5px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .wx-p-sub {
-    font-size: 14px;
-    font-weight: 700;
-    color: #222222;
+    font-size: 15px;
+    font-weight: 800;
+    color: #000000;
     margin-top: 2px;
   }
   .wx-p-metrics {
@@ -304,18 +304,18 @@ const WEATHER_CSS = `
   }
   .wx-p-metrics .metric-tile {
     padding: 8px 10px;
-    min-height: 76px;
+    min-height: 78px;
   }
   .wx-p-metrics .metric-val {
-    font-size: 19px;
+    font-size: 22px;
   }
   .wx-p-metrics .metric-sub {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: #222222;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #111111;
   }
   .wx-p-days {
-    border: 2px solid #000000;
+    border: 2.6px solid #000000;
     border-radius: 12px;
     overflow: hidden;
     display: flex;
@@ -323,12 +323,12 @@ const WEATHER_CSS = `
   }
   .wx-p-day-row {
     display: grid;
-    grid-template-columns: 60px 32px 1fr 44px 44px 78px 44px;
+    grid-template-columns: 62px 32px 1fr 52px 44px 72px 46px;
     align-items: center;
     gap: 6px;
-    padding: 7.5px 13px;
-    border-bottom: 1px solid #CCCCCC;
-    font-size: 14.5px;
+    padding: 8.5px 13px;
+    border-bottom: 1.5px solid #888888;
+    font-size: 16.5px;
   }
   .wx-p-loc-pill {
     max-width: 155px;
@@ -338,12 +338,12 @@ const WEATHER_CSS = `
     display: inline-block;
   }
   .wx-p-day-row:last-child { border-bottom: none; }
-  .wx-p-day-row.is-today { background: #F4F4F4; }
-  .wx-p-day-name { font-weight: 800; }
+  .wx-p-day-row.is-today { background: #F0F0F0; }
+  .wx-p-day-name { font-weight: 900; }
   .wx-p-day-cond {
-    font-size: 14px;
-    font-weight: 700;
-    color: #222222;
+    font-size: 15.5px;
+    font-weight: 800;
+    color: #000000;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -435,9 +435,9 @@ export default {
             <span>${weatherIconSvg(d.icon, 28)}</span>
             <span class="wx-p-day-cond">${escapeHtml(d.label)}</span>
             <span style="text-align:center;">${d.precipProb >= 15 ? `<span class="day-rain">${d.precipProb}%</span>` : ''}</span>
-            <span class="mono" style="text-align:right;font-weight:700;color:#555555;">${d.low}°</span>
+            <span class="mono" style="text-align:right;font-weight:800;color:#222222;">${d.low}°</span>
             <div class="range-track"><div class="range-fill" style="left:${leftPct}%;width:${widthPct}%;"></div></div>
-            <span class="mono" style="font-weight:800;">${d.high}°</span>
+            <span class="mono" style="font-weight:900;">${d.high}°</span>
           </div>
         `;
       }).join('');
@@ -458,7 +458,7 @@ export default {
             </div>
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;">
               <span class="pill-solid wx-p-loc-pill">${escapeHtml(wx.locationName)}</span>
-              <span class="mono" style="font-size:12px;font-weight:700;color:#444;">Rain ${c.precipProb}%</span>
+              <span class="mono" style="font-size:13.5px;font-weight:900;color:#000000;">Rain ${c.precipProb}%</span>
             </div>
           </section>
 
@@ -487,7 +487,7 @@ export default {
             <div class="metric-tile">
               <span class="section-label">Daylight</span>
               <div>
-                <div class="metric-val mono" style="font-size:15px;">↑ ${escapeHtml(c.sunrise)}</div>
+                <div class="metric-val mono" style="font-size:16px;">↑ ${escapeHtml(c.sunrise)}</div>
                 <div class="metric-sub mono">↓ ${escapeHtml(c.sunset)}</div>
               </div>
             </div>

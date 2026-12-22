@@ -119,23 +119,23 @@ const CALENDAR_CSS = `
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    padding-bottom: 12px;
-    border-bottom: 2px solid #000000;
-    margin-bottom: 11px;
+    padding-bottom: 10px;
+    border-bottom: 3px solid #000000;
+    margin-bottom: 9px;
   }
   .today-weekday {
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #333333;
+    color: #000000;
     margin-bottom: 2px;
   }
   .today-date {
-    font-size: 36px;
+    font-size: 38px;
     font-weight: 900;
     letter-spacing: -0.03em;
-    line-height: 1;
+    line-height: 0.98;
   }
   .allday-row {
     display: flex;
@@ -179,20 +179,20 @@ const CALENDAR_CSS = `
   }
   .event-row {
     display: grid;
-    grid-template-columns: 74px 16px 1fr;
+    grid-template-columns: 78px 16px 1fr;
     align-items: start;
     gap: 8px;
-    padding: 8.5px 0;
-    border-bottom: 1px solid #D4D4D4;
+    padding: 7.5px 0;
+    border-bottom: 1.4px solid #888888;
   }
   .event-row:last-child { border-bottom: none; }
-  .event-row.is-past { opacity: 0.48; }
+  .event-row.is-past { opacity: 0.64; }
   .event-row.is-now {
-    background: #F2F2F2;
+    background: #EFEFEF;
+    border: 2px solid #000000;
     margin: 2px 0;
-    padding: 8.5px 8px;
+    padding: 7.5px 8px;
     border-radius: 6px;
-    border-bottom-color: transparent;
   }
   .ev-time {
     display: flex;
@@ -200,19 +200,19 @@ const CALENDAR_CSS = `
     line-height: 1.2;
   }
   .ev-start {
-    font-size: 16px;
-    font-weight: 800;
+    font-size: 17px;
+    font-weight: 900;
     color: #000000;
     white-space: nowrap;
   }
   .ev-start.is-allday {
-    font-size: 14px;
+    font-size: 14.5px;
     letter-spacing: -0.02em;
   }
   .ev-end {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: #333333;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #111111;
     margin-top: 2px;
     white-space: nowrap;
   }
@@ -223,10 +223,10 @@ const CALENDAR_CSS = `
     padding-top: 4px;
   }
   .ev-dot {
-    width: 10px;
-    height: 10px;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
-    border: 2.2px solid #000000;
+    border: 2.6px solid #000000;
     background: #FFFFFF;
   }
   .event-row.is-now .ev-dot,
@@ -239,8 +239,9 @@ const CALENDAR_CSS = `
     gap: 8px;
   }
   .ev-title {
-    font-size: 17px;
-    font-weight: 800;
+    font-size: 18.5px;
+    font-weight: 900;
+    letter-spacing: -0.015em;
     color: #000000;
     white-space: nowrap;
     overflow: hidden;
@@ -251,9 +252,9 @@ const CALENDAR_CSS = `
     align-items: center;
     gap: 8px;
     margin-top: 3px;
-    font-size: 13px;
-    color: #222222;
-    font-weight: 600;
+    font-size: 13.5px;
+    color: #111111;
+    font-weight: 700;
   }
   .ev-loc {
     white-space: nowrap;
@@ -262,18 +263,18 @@ const CALENDAR_CSS = `
   }
   .ev-cal-tag {
     font-family: "JetBrains Mono", monospace;
-    font-size: 10px;
-    font-weight: 700;
+    font-size: 11px;
+    font-weight: 900;
     text-transform: uppercase;
-    padding: 1px 5px;
-    border: 1.2px solid #444444;
-    border-radius: 3px;
-    color: #222222;
+    padding: 1.5px 6px;
+    border: 1.6px solid #111111;
+    border-radius: 4px;
+    color: #000000;
     flex-shrink: 0;
   }
   .empty-card {
     flex: 1;
-    border: 2px dashed #AAAAAA;
+    border: 2.2px dashed #444444;
     border-radius: 10px;
     display: flex;
     flex-direction: column;
@@ -284,18 +285,18 @@ const CALENDAR_CSS = `
     padding: 16px;
     text-align: center;
   }
-  .empty-title { font-size: 20px; font-weight: 800; }
-  .empty-sub { font-size: 13.5px; color: #444444; font-weight: 500; }
+  .empty-title { font-size: 22px; font-weight: 900; }
+  .empty-sub { font-size: 14.5px; color: #111111; font-weight: 700; }
   .more-note {
     margin-top: auto;
     padding-top: 6px;
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #333333;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #000000;
   }
 
   .mini-month {
-    border: 1.6px solid #000000;
+    border: 2.2px solid #000000;
     border-radius: 8px;
     padding: 9px 10px 8px 10px;
   }
@@ -306,8 +307,8 @@ const CALENDAR_CSS = `
     margin-bottom: 6px;
   }
   .mini-month-title {
-    font-size: 13.5px;
-    font-weight: 800;
+    font-size: 15px;
+    font-weight: 900;
     letter-spacing: -0.01em;
   }
   .cal-grid {
@@ -317,11 +318,11 @@ const CALENDAR_CSS = `
   }
   .cal-weekdays {
     font-family: "JetBrains Mono", monospace;
-    font-size: 10px;
-    font-weight: 700;
-    color: #555555;
+    font-size: 11px;
+    font-weight: 900;
+    color: #000000;
     padding-bottom: 4px;
-    border-bottom: 1px solid #DCDCDC;
+    border-bottom: 1.5px solid #666666;
     margin-bottom: 4px;
   }
   .cal-days { row-gap: 2px; }
@@ -331,22 +332,22 @@ const CALENDAR_CSS = `
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    font-size: 13px;
-    font-weight: 800;
+    font-size: 14.5px;
+    font-weight: 900;
     position: relative;
   }
   .cal-cell.today span {
-    width: 22px;
-    height: 22px;
-    line-height: 22px;
+    width: 23px;
+    height: 23px;
+    line-height: 23px;
     border-radius: 50%;
     background: #000000;
     color: #FFFFFF;
-    font-weight: 800;
+    font-weight: 900;
   }
   .cal-dot {
-    width: 4px;
-    height: 4px;
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
     background: #000000;
     position: absolute;
@@ -362,43 +363,43 @@ const CALENDAR_CSS = `
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 6px;
-    border-bottom: 1.5px solid #000000;
-    margin-bottom: 8px;
+    padding-bottom: 5px;
+    border-bottom: 2.2px solid #000000;
+    margin-bottom: 7px;
   }
-  .up-day-group { margin-bottom: 8px; }
+  .up-day-group { margin-bottom: 7px; }
   .up-day-label {
     font-family: "JetBrains Mono", monospace;
-    font-size: 11.5px;
-    font-weight: 800;
+    font-size: 12.5px;
+    font-weight: 900;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #111111;
-    margin-bottom: 4px;
+    letter-spacing: 0.03em;
+    color: #000000;
+    margin-bottom: 3px;
   }
   .up-item {
     display: flex;
     align-items: baseline;
     gap: 8px;
-    font-size: 14px;
-    line-height: 1.35;
+    font-size: 15.5px;
+    line-height: 1.32;
     margin-bottom: 3px;
   }
   .up-time {
     font-family: "JetBrains Mono", monospace;
-    font-size: 12px;
-    font-weight: 800;
-    color: #111111;
-    width: 54px;
+    font-size: 13px;
+    font-weight: 900;
+    color: #000000;
+    width: 58px;
     flex-shrink: 0;
     white-space: nowrap;
   }
   .up-time.is-allday {
-    font-size: 11px;
+    font-size: 11.5px;
     letter-spacing: -0.02em;
   }
   .up-title {
-    font-weight: 700;
+    font-weight: 900;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -412,7 +413,7 @@ const CALENDAR_CSS = `
     height: 100%;
   }
   .cal-side {
-    border-left: 2px solid #000000;
+    border-left: 2.5px solid #000000;
     padding-left: 18px;
     display: flex;
     flex-direction: column;
@@ -425,7 +426,7 @@ const CALENDAR_CSS = `
     display: flex;
     flex-direction: column;
     height: 100%;
-    gap: 14px;
+    gap: 12px;
   }
   .cal-port-top {
     flex: 1 1 0;
@@ -435,31 +436,31 @@ const CALENDAR_CSS = `
     overflow: hidden;
   }
   .cal-port-top .today-date {
-    font-size: 38px;
+    font-size: 40px;
   }
   .cal-port-top .ev-title {
-    font-size: 17px;
+    font-size: 19px;
   }
   .cal-port-top .event-row {
-    padding-top: 7.5px;
-    padding-bottom: 7.5px;
+    padding-top: 6.5px;
+    padding-bottom: 6.5px;
   }
   .cal-port-bottom {
     flex: 0 0 252px;
     height: 252px;
-    border-top: 2.5px solid #000000;
-    padding-top: 12px;
+    border-top: 3px solid #000000;
+    padding-top: 11px;
     display: grid;
-    grid-template-columns: 252px 1fr;
-    gap: 16px;
+    grid-template-columns: 244px 1fr;
+    gap: 15px;
     overflow: hidden;
   }
   .cal-port-bottom .mini-month {
     align-self: start;
   }
   .cal-port-bottom .upcoming-box {
-    border-left: 1.5px solid #CCCCCC;
-    padding-left: 15px;
+    border-left: 2px solid #444444;
+    padding-left: 14px;
   }
   .cal-port-bottom .up-day-group {
     margin-bottom: 5px;
@@ -468,7 +469,7 @@ const CALENDAR_CSS = `
     margin-bottom: 2px;
   }
   .cal-port-bottom .up-time {
-    width: 54px;
+    width: 58px;
   }
 `;
 
@@ -527,7 +528,8 @@ export default {
       }
     }
 
-    const maxTotalToday = 6;
+    const totalTodayRaw = todayAllDay.length + todayTimed.length;
+    const maxTotalToday = (isPortrait && totalTodayRaw > 6) ? 5 : 6;
     const maxAllDay = todayTimed.length > 0 ? Math.min(2, todayAllDay.length) : Math.min(maxTotalToday, todayAllDay.length);
     const visAllDay = todayAllDay.slice(0, maxAllDay);
     const hiddenAllDay = todayAllDay.length - visAllDay.length;
@@ -597,11 +599,22 @@ export default {
         </div>`;
 
     const upGroups = [];
-    let remainingLines = isPortrait ? 5 : 6;
+    const availUpPx = isPortrait ? 204 : 252;
+    let usedUpPx = 0;
     for (const [dayKey, evs] of [...upcomingByDay.entries()].sort()) {
-      if (remainingLines <= 0) break;
-      const take = evs.slice(0, Math.min(2, remainingLines));
-      remainingLines -= take.length;
+      const headerCost = 18;
+      const rowCost = 24;
+      const groupGap = upGroups.length > 0 ? (isPortrait ? 5 : 7) : 0;
+      if (usedUpPx + groupGap + headerCost + rowCost > availUpPx) break;
+      usedUpPx += groupGap + headerCost;
+      const take = [];
+      for (const ev of evs) {
+        if (take.length >= 2) break;
+        if (usedUpPx + rowCost > availUpPx) break;
+        take.push(ev);
+        usedUpPx += rowCost;
+      }
+      if (take.length === 0) break;
       upGroups.push(`
         <div class="up-day-group">
           <div class="up-day-label">${escapeHtml(formatShortDayHeader(dayKey, tomorrowKey))}</div>
